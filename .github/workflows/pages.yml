@@ -8,6 +8,7 @@ on:
       - "styles.css"
       - "app.js"
       - "assets/**"
+      - "wave-rider-2/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -33,9 +34,10 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Package static preview
         run: |
-          mkdir -p site/assets
+          mkdir -p site/assets site/wave-rider-2
           cp index.html styles.css app.js site/
           cp assets/nexus-symbol.svg site/assets/
+          cp wave-rider-2/index.html wave-rider-2/style.css wave-rider-2/game.js site/wave-rider-2/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
