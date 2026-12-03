@@ -48,7 +48,7 @@
     }catch(e){return structuredClone(defaults);}
   }
   let profile=loadSave();
-  let THREE=null,scene,camera,renderer,water,board,boardTop,boardColorMat,waterUniforms;
+  let THREE=null,scene,camera,renderer,water,board,boardTop,boardBody,boardColorMat,waterUniforms;
   let worldObjects=[],decor=[],particles=[];
   let state="menu",page="home",lastTime=0,toastTimer=0,toastTimeout;
   let distance=0,score=0,runStarfish=0,spawnDistance=110,playerX=0,playerVel=0,jumpTime=0,jumpHeight=0;
@@ -67,7 +67,7 @@
       {id:"turtles",title:"Turtle Landing",detail:"Catch 5 turtles",target:5,reward:65},
       {id:"distance",title:"Follow the Current",detail:"Travel 2,000 metres",target:2000,reward:100}
     ];
-    profile.missions=options.slice(0,3).map(m=>({...m,progress:0,done:false}));profile.missionDate=today();save();
+    profile.missions=options.slice().sort(()=>Math.random()-.5).slice(0,3).map(m=>({...m,progress:0,done:false}));profile.missionDate=today();save();
   }
   function checkMissions(){if(profile.missionDate!==today()||!Array.isArray(profile.missions)||!profile.missions.length)makeDailyMissions();}
   function updateMission(id,amount){
@@ -147,7 +147,7 @@
     board=new THREE.Group();scene.add(board);
     const shape=new THREE.Shape();shape.moveTo(0,3.45);shape.bezierCurveTo(.48,2.9,.78,1.9,.82,.7);shape.bezierCurveTo(.82,-.8,.58,-2.65,.24,-3.05);shape.quadraticCurveTo(0,-3.38,-.24,-3.05);shape.bezierCurveTo(-.58,-2.65,-.82,-.8,-.82,.7);shape.bezierCurveTo(-.78,1.9,-.48,2.9,0,3.45);
     const bodyGeo=new THREE.ExtrudeGeometry(shape,{depth:.15,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.06});
-    boardColorMat=mat(rides[0].color,.33,.12);const body=new THREE.Mesh(bodyGeo,boardColorMat);body.rotation.x=-Math.PI/2;body.position.y=.13;board.add(body);
+    boardColorMat=mat(rides[0].color,.33,.12);const body=new THREE.Mesh(bodyGeo,boardColorMat);body.name="boardBody";boardBody=body;body.rotation.x=-Math.PI/2;body.position.y=.13;board.add(body);
     const topShape=new THREE.Shape();topShape.moveTo(0,3.13);topShape.bezierCurveTo(.35,2.5,.63,1.55,.65,.6);topShape.bezierCurveTo(.65,-.7,.45,-2.45,.18,-2.85);topShape.quadraticCurveTo(0,-3.05,-.18,-2.85);topShape.bezierCurveTo(-.45,-2.45,-.65,-.7,-.65,.6);topShape.bezierCurveTo(-.63,1.55,-.35,2.5,0,3.13);
     boardTop=new THREE.Mesh(new THREE.ShapeGeometry(topShape,18),mat("#2f82cf",.26,.08));boardTop.rotation.x=-Math.PI/2;boardTop.position.y=.29;board.add(boardTop);
     const stripeMat=mat("#efffff",.35);[-.95,0,.95].forEach((z,i)=>{const stripe=new THREE.Mesh(new THREE.BoxGeometry(i===1?1.08:.95,.018,.26),stripeMat);stripe.position.set(0,.31,z);board.add(stripe);});
@@ -158,7 +158,8 @@
   function updateBoardAppearance(){
     activeRide=rides.find(r=>r.id===profile.selected)||rides[0];
     if(boardColorMat)boardColorMat.color.set(activeRide.color);
-    if(boardTop)boardTop.material.color.set(activeRide.type==="JET SKI"?"#1f809a":"#347fc5");
+    if(boardBody)boardBody.visible=activeRide.type==="SURFBOARD";
+    if(boardTop){boardTop.visible=activeRide.type==="SURFBOARD";boardTop.material.color.set(activeRide.type==="JET SKI"?"#1f809a":"#347fc5");}
     if(!board)return;
     const old=board.getObjectByName("jetskiParts");if(old)board.remove(old);
     if(activeRide.type==="JET SKI"){
@@ -285,7 +286,12 @@
     while(spawnDistance<distance+180){spawnWave(spawnDistance-distance-165);spawnDistance+=random(runMode==="hard"?38:48,runMode==="hard"?56:70);}
   }
   function updateDamageUI(){
-    const bars=$$("#health i");bars[0].classList.toggle("broken",sideDamage.left);bars[1].classList.toggle("broken",sideDamage.right);
+    const bars=$("#health i");bars[0].classList.toggle("broken",sideDamage.left);bars[1].classList.toggle("broken",sideDamage.right);
+    if(!board)return;
+    ["left","right"].forEach(side=>{const old=board.getObjectByName("damage-"+side);if(old)board.remove(old);if(!sideDamage[side])return;
+      const x=side==="left"?-.57:.57;const pts=[new THREE.Vector3(x,.34,-.6),new THREE.Vector3(x+(side==="left"?.17:-.17),.34,-.05),new THREE.Vector3(x+(side==="left"?.03:-.03),.34,.28),new THREE.Vector3(x+(side==="left"?.20:-.20),.34,.75)];
+      const crack=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:"#263d43"}));crack.name="damage-"+side;board.add(crack);
+    });
   }
   function updatePowersUI(){
     const label={shield:"SHIELD",magnet:"MAGNET",double:"×2 SCORE",freeze:"SLOW WATER"};
@@ -441,7 +447,7 @@
     const freeze=powers.freeze>0?.73:1;
     const base=runMode==="hard"?32:23;
     speed=Math.min(runMode==="hard"?67:57,base+distance*.009)*freeze*(1+(activeRide.speed-3)*.028);
-    const travel=speed*dt;distance+=travel;score+=travel*10*(powers.double>0?2:1);
+    const travel=speed*dt;distance+=travel;profile.stats.distance+=travel;score+=travel*10*(powers.double>0?2:1);updateMission("distance",travel);
     if(jumpTime>0){
       jumpTime=Math.max(0,jumpTime-dt);
       const t=1-jumpTime/1.05;jumpHeight=Math.sin(t*Math.PI);
@@ -474,7 +480,7 @@
     camera.position.y=5.2+jumpHeight*.12;
     camera.lookAt(camera.position.x*.22,.05,-48);
     camera.rotation.z=-playerVel*.0018;
-    if(distance-lastAutoSave>30){lastAutoSave=distance;profile.stats.distance+=30;save();}
+    if(distance-lastAutoSave>30){lastAutoSave=distance;save();}
     updateHUD();
   }
   function idleScene(dt){
