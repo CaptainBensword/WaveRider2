@@ -32,7 +32,7 @@
     ["fleet","Surfer Owner","Unlock 2 unique rides",90,p=>p.unlocked.length>=2],
     ["steady","Long Current","Travel 2,500 metres in one ride",125,p=>p.stats.longest>=2500]
   ];
-  const defaults = {starfish:0,best:0,unlocked:["wooden"],selected:"wooden",mode:"normal",sound:true,achievements:[],runs:[],stats:{runs:0,longest:0,distance:0,air:0,starfish:0,turtles:0},missions:[],missionDate:""};
+  const defaults = {starfish:0,best:0,unlocked:["wooden"],selected:"wooden",mode:"normal",sound:true,achievements:[],runs:[],stats:{runs:0,longest:0,distance:0,air:0,starfish:0,turtles:0,boats:0},missions:[],missionDate:""};
   function loadSave(){
     try{
       const raw=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
@@ -65,6 +65,7 @@
       {id:"shells",title:"Shell Collector",detail:"Collect 50 seashells in one ride",target:50,reward:50},
       {id:"air",title:"Catch Some Air",detail:"Spend 1,000 metres in the air",target:1000,reward:75},
       {id:"turtles",title:"Turtle Landing",detail:"Catch 5 turtles",target:5,reward:65},
+      {id:"boats",title:"Boat Hopper",detail:"Land on 5 boats",target:5,reward:85},
       {id:"distance",title:"Follow the Current",detail:"Travel 2,000 metres",target:2000,reward:100}
     ];
     profile.missions=options.slice().sort(()=>Math.random()-.5).slice(0,3).map(m=>({...m,progress:0,done:false}));profile.missionDate=today();save();
@@ -253,6 +254,15 @@
     const band=new THREE.Mesh(new THREE.TorusGeometry(.62,.10,7,16),mat("#fff0cf",.42));band.position.y=.66;band.rotation.x=Math.PI/2;g.add(band);
     const top=new THREE.Mesh(new THREE.ConeGeometry(.28,.55,8),mat("#f3c65e"));top.position.y=1.22;g.add(top);return g;
   }
+  function makeBoat(){
+    const g=new THREE.Group(),wood=mat("#a4774b"),dark=mat("#65442f"),cream=mat("#e9d4a1");
+    const hull=new THREE.Mesh(new THREE.BoxGeometry(4.4,.55,2.4),wood);hull.position.y=.62;g.add(hull);
+    const bow=new THREE.Mesh(new THREE.ConeGeometry(1.18,1.9,4),wood);bow.rotation.x=-Math.PI/2;bow.position.set(0,.62,-1.92);g.add(bow);
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(3.7,.14,1.8),cream);deck.position.set(0,.96,.05);g.add(deck);
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.15,.28,.55),dark);seat.position.set(0,1.15,.52);g.add(seat);
+    [-1,1].forEach(side=>{const rail=new THREE.Mesh(new THREE.BoxGeometry(.13,.38,2.15),dark);rail.position.set(side*2.05,.85,.05);g.add(rail);});
+    return g;
+  }
   function makeBarrier(){
     const g=new THREE.Group();const wood=mat("#8b5939");
     const beam=new THREE.Mesh(new THREE.BoxGeometry(5.5,.36,.42),wood);beam.position.y=1.0;g.add(beam);
@@ -327,6 +337,7 @@
     else if(type==="ice")mesh=rockObstacle(true);
     else if(type==="log")mesh=makeLog();
     else if(type==="buoy")mesh=makeBuoy();
+    else if(type==="boat")mesh=makeBoat();
     else if(type==="barrier")mesh=makeBarrier();
     else if(type==="palm")mesh=makePalmHazard();
     else if(type==="shark")mesh=makeShark();
@@ -355,6 +366,7 @@
     if(Math.random()<.11)buildObstacle("turtle",choose(lanes),z-48);
     if(Math.random()<.07)buildObstacle("bubble",choose(lanes),z-62);
     if(Math.random()<.08)buildObstacle("dolphin",choose(lanes),z-30,{sway:true,phase:Math.random()*6});
+    if(Math.random()<.10)buildObstacle("boat",choose(lanes),z-58);
   }
   function spawnAhead(){
     while(spawnDistance<distance+180){spawnWave(distance-spawnDistance);spawnDistance+=random(runMode==="hard"?38:48,runMode==="hard"?56:70);}
@@ -426,6 +438,11 @@
       }
       if(item.kind==="power"){
         if(Math.abs(dx)<1.9)activatePower(item.power,item);
+        continue;
+      }
+      if(item.kind==="boat"){
+        if(Math.abs(dx)<2.8&&jumpHeight>.45){item.checked=true;profile.stats.boats++;score+=180;updateMission("boats",1);notify("Clean boat landing!");sound(760,.12);}
+        else if(Math.abs(dx)<2.2){item.checked=true;hitObstacle(item,dx);if(state!=="play")return;}
         continue;
       }
       if(item.kind==="turtle"||item.kind==="bubble"){
