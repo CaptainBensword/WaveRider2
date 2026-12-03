@@ -4,6 +4,6 @@
   "private": true,
   "description": "A local-first focus workspace with ambient sound, timer, projects and notes",
   "scripts": {
-    "check": "node --check app.js && node scripts/check.js"
+    "check": "node --check app.js && node --check wave-rider-2/game.js && node scripts/check.js"
   }
 }
