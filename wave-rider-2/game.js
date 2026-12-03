@@ -51,7 +51,7 @@
   let THREE=null,scene,camera,renderer,water,board,boardTop,boardBody,boardColorMat,waterUniforms;
   let worldObjects=[],decor=[],particles=[];
   let state="menu",page="home",lastTime=0,toastTimer=0,toastTimeout;
-  let distance=0,score=0,runStarfish=0,spawnDistance=110,playerX=0,playerVel=0,jumpTime=0,jumpHeight=0;
+  let distance=0,score=0,runStarfish=0,spawnDistance=165,playerX=0,playerVel=0,jumpTime=0,jumpHeight=0;
   let sideDamage={left:false,right:false},powers={shield:0,magnet:0,double:0,freeze:0};
   let speed=25,runMode="normal",activeRide=rides[0],selectedRecord="all";
   const keys={left:false,right:false,jump:false};
@@ -138,7 +138,7 @@
   }
   function lowRock(){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),Math.random()>.5?mats.rock:mats.rockLight);rock.rotation.set(Math.random(),Math.random(),Math.random());return rock;}
   function createDecor(){
-    for(let i=0;i<22;i++){const z=-12-i*10.5;[-1,1].forEach(side=>{
+    for(let i=0;i<10;i++){const z=-16-i*24;[-1,1].forEach(side=>{
       const palm=palmTree();palm.scale.setScalar(.75+Math.random()*.7);palm.position.set(side*(18+Math.random()*9),-.2,z+Math.random()*5);palm.rotation.z=side*random(.03,.18);scene.add(palm);decor.push({mesh:palm,kind:"palm"});
       for(let r=0;r<2;r++){const rock=lowRock();rock.scale.set(random(1.2,3.5),random(.8,2.4),random(1.5,3.8));rock.position.set(side*(16+Math.random()*11),-.25,z-r*4-random(0,3));scene.add(rock);decor.push({mesh:rock,kind:"rock"});}
     });}
@@ -283,7 +283,7 @@
     if(Math.random()<.08)buildObstacle("dolphin",choose(lanes),z-30,{sway:true,phase:Math.random()*6});
   }
   function spawnAhead(){
-    while(spawnDistance<distance+180){spawnWave(spawnDistance-distance-165);spawnDistance+=random(runMode==="hard"?38:48,runMode==="hard"?56:70);}
+    while(spawnDistance<distance+180){spawnWave(distance-spawnDistance);spawnDistance+=random(runMode==="hard"?38:48,runMode==="hard"?56:70);}
   }
   function updateDamageUI(){
     const bars=$("#health i");bars[0].classList.toggle("broken",sideDamage.left);bars[1].classList.toggle("broken",sideDamage.right);
@@ -390,7 +390,7 @@
   }
   function startRide(){
     clearRunObjects();
-    distance=0;score=0;runStarfish=0;spawnDistance=100;playerX=0;playerVel=0;jumpTime=0;jumpHeight=0;
+    distance=0;score=0;runStarfish=0;spawnDistance=165;playerX=0;playerVel=0;jumpTime=0;jumpHeight=0;
     sideDamage={left:false,right:false};powers={shield:0,magnet:0,double:0,freeze:0};
     runMode=profile.mode;speed=runMode==="hard"?32:23;biomeIndex=-1;landscapeCount=0;
     checkMissions();state="play";ui.menu.hidden=true;ui.pause.hidden=true;ui.end.hidden=true;ui.hud.hidden=false;
