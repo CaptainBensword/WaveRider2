@@ -536,3 +536,92 @@
     if(!confirm("Reset Wave Rider 2 progress on this browser? This cannot be undone."))return;
     localStorage.removeItem(SAVE_KEY);profile=structuredClone(defaults);checkMissions();updateProfileUI();updateBoardAppearance();showPage("home");notify("Progress reset");
   }
+  // Menu and navigation
+  $("#start").addEventListener("click",()=>{
+    try{audioCtx=audioCtx||(window.AudioContext?new AudioContext():null);}catch(e){}
+    startRide();
+  });
+  $$("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
+  $("#back").addEventListener("click",()=>showPage("home"));
+  $$("[data-mode]").forEach(button=>button.addEventListener("click",()=>{
+    profile.mode=button.dataset.mode;$$("[data-mode]").forEach(b=>b.classList.toggle("active",b===button));save();
+  }));
+  $("#soundToggle").addEventListener("click",()=>{
+    profile.sound=!profile.sound;updateProfileUI();save();
+    if(profile.sound){try{audioCtx=audioCtx||(window.AudioContext?new AudioContext():null);}catch(e){}sound(620,.08);}
+  });
+  $("#pause").addEventListener("click",pauseRide);
+  $("#resume").addEventListener("click",resumeRide);
+  $("#restart").addEventListener("click",startRide);
+  $("#quit").addEventListener("click",()=>{state="menu";ui.pause.hidden=true;ui.hud.hidden=true;ui.menu.hidden=false;showPage("home");});
+  $("#again").addEventListener("click",startRide);
+  $("#endMenu").addEventListener("click",()=>{state="menu";ui.end.hidden=true;ui.menu.hidden=false;showPage("home");});
+  $("#endGarage").addEventListener("click",()=>{state="menu";ui.end.hidden=true;ui.menu.hidden=false;showPage("garage");});
+  ui.pageContent.addEventListener("click",event=>{
+    const rideButton=event.target.closest("[data-ride]");
+    if(rideButton){
+      const ride=rides.find(r=>r.id===rideButton.dataset.ride);if(!ride)return;
+      if(profile.unlocked.includes(ride.id)){profile.selected=ride.id;notify(ride.name+" equipped");}
+      else if(profile.starfish>=ride.cost){profile.starfish-=ride.cost;profile.unlocked.push(ride.id);profile.selected=ride.id;notify(ride.name+" unlocked");checkAchievements();}
+      save();updateProfileUI();updateBoardAppearance();showPage("garage");sound(520,.09);return;
+    }
+    const period=event.target.closest("[data-period]");
+    if(period){selectedRecord=period.dataset.period;showPage("leaderboard");return;}
+    const setting=event.target.closest("[data-setting]");
+    if(setting){
+      if(setting.dataset.setting==="sound"){profile.sound=!profile.sound;save();showPage("settings");updateProfileUI();}
+      if(setting.dataset.setting==="export")exportSave();
+      if(setting.dataset.setting==="import")importSave();
+      if(setting.dataset.setting==="reset")resetSave();
+    }
+  });
+  window.addEventListener("keydown",event=>{
+    const target=event.target;
+    if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
+    const key=event.key.toLowerCase();
+    if(["arrowleft","arrowright","arrowup"," "].includes(key))event.preventDefault();
+    if(key==="escape"){
+      if(state==="play")pauseRide();
+      else if(state==="paused")resumeRide();
+      else if(page!=="home")showPage("home");
+      return;
+    }
+    if(state!=="play")return;
+    if(key==="a"||key==="arrowleft")keys.left=true;
+    if(key==="d"||key==="arrowright")keys.right=true;
+    if(key==="w"||key==="arrowup"||key===" "){if(!keys.jump){keys.jump=true;requestJump();}}
+  });
+  window.addEventListener("keyup",event=>{
+    const key=event.key.toLowerCase();
+    if(key==="a"||key==="arrowleft")keys.left=false;
+    if(key==="d"||key==="arrowright")keys.right=false;
+    if(key==="w"||key==="arrowup"||key===" ")keys.jump=false;
+  });
+  window.addEventListener("blur",()=>{keys.left=keys.right=keys.jump=false;if(state==="play")pauseRide();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play")pauseRide();});
+  $$("[data-touch]").forEach(button=>{
+    const key=button.dataset.touch;
+    const down=e=>{e.preventDefault();if(key==="left")keys.left=true;if(key==="right")keys.right=true;if(key==="jump"&&!keys.jump){keys.jump=true;requestJump();}};
+    const up=e=>{e.preventDefault();if(key==="left")keys.left=false;if(key==="right")keys.right=false;if(key==="jump")keys.jump=false;};
+    button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",up);button.addEventListener("pointerleave",up);
+  });
+  window.addEventListener("resize",resize);
+
+  // Keep the course running behind the menu, but pause it when a run is inactive.
+  function boot(){
+    checkMissions();updateProfileUI();
+    $$("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===profile.mode));
+    requestAnimationFrame(animate);
+  }
+  try{
+    const T=await import(THREE_CDN);
+    buildThree(T);
+    updateBoardAppearance();
+    boot();
+  }catch(error){
+    console.error(error);
+    ui.home.innerHTML='<div class="eyebrow">3D ENGINE UNAVAILABLE</div><h1>WAVE<br><em>RIDER</em><b>2</b></h1><p class="intro">The 3D engine could not start. Check your connection and reload this page.</p><button class="start" onclick="location.reload()">RELOAD</button>';
+    ui.home.hidden=false;
+    notify("Could not start the 3D scene");
+  }
+})();
