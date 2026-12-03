@@ -130,22 +130,33 @@
   }
   function palmTree(){
     const group=new THREE.Group();
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.26,.43,8,7),mats.wood);trunk.position.y=3.5;trunk.rotation.z=.06;group.add(trunk);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.26,.43,8,7),mats.wood);
+    trunk.position.y=3.5;trunk.rotation.z=.06;group.add(trunk);
     const crown=new THREE.Group();crown.position.y=7.2;group.add(crown);
-    for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.35,5.5,5),i%2?mats.leaf:mats.leafLight);leaf.position.set(Math.cos(a)*1.65,-.9,Math.sin(a)*1.65);leaf.rotation.z=-Math.cos(a)*.95;leaf.rotation.x=Math.sin(a)*.95;leaf.rotation.y=a;leaf.scale.set(1,1,.7);crown.add(leaf);}
-    const coconuts=new THREE.Mesh(new THREE.DodecahedronGeometry(.48,0),mat("#654c36"));coconuts.position.set(.25,-.18,.25);crown.add(coconuts);return group;
-  }
-  function lowRock(){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),Math.random()>.5?mats.rock:mats.rockLight);rock.rotation.set(Math.random(),Math.random(),Math.random());return rock;}
-  function makeReedCluster(){
-    const group=new THREE.Group();
-    for(let i=0;i<9;i++){
-      const x=random(-1.2,1.2),z=random(-.8,.8),h=random(1.6,3.8);
-      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.07,h,5),i%2?mats.leaf:mats.leafLight);
-      stem.position.set(x,h/2,z);stem.rotation.z=random(-.17,.17);group.add(stem);
-      const blade=new THREE.Mesh(new THREE.ConeGeometry(.12,h*.42,4),mats.leafLight);
-      blade.position.set(x+random(-.25,.25),h*.78,z);blade.rotation.z=random(-.55,.55);group.add(blade);
+    const leafGeo=new THREE.ConeGeometry(.35,5.5,5);
+    const leaves=new THREE.InstancedMesh(leafGeo,mats.leaf,7);
+    const dummy=new THREE.Object3D();
+    for(let i=0;i<7;i++){
+      const a=i*Math.PI*2/7;
+      dummy.position.set(Math.cos(a)*1.65,-.9,Math.sin(a)*1.65);
+      dummy.rotation.set(Math.sin(a)*.95,-a,-Math.cos(a)*.95);
+      dummy.scale.set(1,1,.7);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
     }
-    return group;
+    leaves.instanceMatrix.needsUpdate=true;crown.add(leaves);
+    const coconuts=new THREE.Mesh(new THREE.DodecahedronGeometry(.48,0),mat("#654c36"));
+    coconuts.position.set(.25,-.18,.25);crown.add(coconuts);return group;
+  }
+  function makeReedCluster(){
+    const group=new THREE.Group(),dummy=new THREE.Object3D();
+    const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.025,.07,1,5),mats.leaf,7);
+    const blades=new THREE.InstancedMesh(new THREE.ConeGeometry(.12,.75,4),mats.leafLight,7);
+    for(let i=0;i<7;i++){
+      const x=random(-1.1,1.1),z=random(-.8,.8),h=random(1.6,3.8);
+      dummy.position.set(x,h/2,z);dummy.rotation.set(0,0,random(-.2,.2));dummy.scale.set(1,h,1);dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x+random(-.22,.22),h*.82,z);dummy.rotation.set(0,0,random(-.55,.55));dummy.scale.set(1,random(.8,1.2),1);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);
+    }
+    stems.instanceMatrix.needsUpdate=true;blades.instanceMatrix.needsUpdate=true;
+    group.add(stems,blades);return group;
   }
   function makeHut(){
     const g=new THREE.Group();
@@ -162,26 +173,30 @@
     return g;
   }
   function makeRockCluster(){
-    const g=new THREE.Group();
+    const g=new THREE.Group(),dummy=new THREE.Object3D();
+    const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),mats.rock,5);
+    const moss=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.8,0),mats.grass,3);
     for(let i=0;i<5;i++){
-      const rock=lowRock();rock.scale.set(random(1.4,3.4),random(1.1,2.7),random(1.6,3.8));
-      rock.position.set(random(-2.6,2.6),-.25,random(-2.6,2.6));g.add(rock);
-      if(i%2===0){const moss=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),mats.grass);moss.scale.set(1.5,.13,1.2);moss.position.set(rock.position.x,rock.scale.y*.72,rock.position.z);g.add(moss);}
+      dummy.position.set(random(-2.6,2.6),-.25,random(-2.6,2.6));
+      dummy.rotation.set(random(-.4,.4),random(0,6),random(-.25,.25));
+      const rx=random(1.4,3.4),ry=random(1.1,2.7),rz=random(1.6,3.8);
+      dummy.scale.set(rx,ry,rz);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+      if(i<3){dummy.position.set(dummy.position.x,ry*.72,dummy.position.z);dummy.rotation.set(0,random(0,6),0);dummy.scale.set(1.5,.13,1.2);dummy.updateMatrix();moss.setMatrixAt(i,dummy.matrix);}
     }
-    return g;
+    rocks.instanceMatrix.needsUpdate=true;moss.instanceMatrix.needsUpdate=true;g.add(rocks,moss);return g;
   }
   function addDecor(mesh,kind){
     scene.add(mesh);decor.push({mesh,kind});
   }
   function createDecor(){
-    for(let i=0;i<16;i++){
-      const z=-13-i*26;
+    for(let i=0;i<10;i++){
+      const z=-20-i*42;
       [-1,1].forEach(side=>{
-        const palm=palmTree();palm.scale.setScalar(random(.82,1.32));
+        const palm=palmTree();palm.scale.setScalar(random(.86,1.24));
         palm.position.set(side*random(24,29),-.17,z+random(-3,4));palm.rotation.z=side*random(.025,.12);addDecor(palm,"palm");
         const rocks=makeRockCluster();rocks.position.set(side*random(20.5,24.5),0,z+random(-8,8));addDecor(rocks,"rocks");
         const reeds=makeReedCluster();reeds.position.set(side*random(18.7,20.5),-.12,z+random(-10,10));reeds.scale.setScalar(random(.75,1.2));addDecor(reeds,"reeds");
-        if(i%4===1&&side===(i%2?1:-1)){
+        if(i%3===1&&side===(i%2?1:-1)){
           const hut=makeHut();hut.position.set(side*random(31,35),-.15,z-random(3,8));hut.rotation.y=side*random(-.15,.15);addDecor(hut,"hut");
         }
       });
