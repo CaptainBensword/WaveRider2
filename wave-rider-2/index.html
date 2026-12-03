@@ -7,7 +7,7 @@
   <meta name="description" content="Wave Rider 2 — a first-person 3D endless water run">
   <title>Wave Rider 2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main class="game" id="game">
@@ -25,7 +25,7 @@
         <div class="hud-stat score"><small>SCORE</small><strong id="score">0</strong></div>
       </div>
       <div class="hud-group hud-right">
-        <div class="collectible"><span>✦</span><strong id="shells">0</strong></div>
+        <div class="collectible"><span>🐚</span><strong id="shells">0</strong></div>
         <div class="board-health" id="health"><i></i><i></i></div>
         <button class="pause" id="pause" type="button" aria-label="Pause"><i></i><i></i></button>
       </div>
@@ -39,7 +39,7 @@
         <p class="intro">Hold your line. Read the water. Don't blink.</p>
         <div class="profile-strip">
           <div><small>BEST DISTANCE</small><strong id="best">0 <small>m</small></strong></div>
-          <div><small>STARFISH</small><strong id="banked">0</strong></div>
+          <div><small>SHELLS</small><strong id="banked">0</strong></div>
           <div><small>RIDES</small><strong id="rideCount">1 <small>/ 15</small></strong></div>
         </div>
         <div class="mode-select">
@@ -60,7 +60,7 @@
         <header class="inside-header">
           <button class="back" id="back" type="button">← MENU</button>
           <div><small id="pageKicker">YOUR FLEET</small><h2 id="pageTitle">GARAGE</h2></div>
-          <div class="wallet"><span>✦</span><strong id="wallet">0</strong></div>
+          <div class="wallet"><span>🐚</span><strong id="wallet">0</strong></div>
         </header>
         <div class="inside-content" id="pageContent"></div>
       </div>
@@ -77,7 +77,7 @@
     <section class="overlay" id="endScreen" hidden>
       <div class="result panel">
         <small class="result-kicker" id="endKicker">RIDE COMPLETE</small><h2 id="endTitle">WIPEOUT</h2><p id="endMessage">The water always gets another turn.</p>
-        <div class="end-stats"><div><small>DISTANCE</small><strong id="endDistance">0m</strong></div><div><small>SCORE</small><strong id="endScore">0</strong></div><div><small>STARFISH</small><strong id="endShells">0</strong></div></div>
+        <div class="end-stats"><div><small>DISTANCE</small><strong id="endDistance">0m</strong></div><div><small>SCORE</small><strong id="endScore">0</strong></div><div><small>SHELLS</small><strong id="endShells">0</strong></div></div>
         <div class="record-badge" id="newBest" hidden>✦ NEW PERSONAL BEST</div>
         <button class="start" id="again" type="button"><span>RIDE AGAIN</span><b>↗</b></button>
         <div class="result-links"><button id="endGarage" type="button">GARAGE</button><button id="endMenu" type="button">MAIN MENU</button></div>
@@ -92,6 +92,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <footer class="footer"><span>WAVE RIDER 2</span><span>FIRST-PERSON WATER RUNNER</span></footer>
   </main>
-  <script src="game.js?v=3"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
