@@ -228,3 +228,179 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       const bar=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.9,7),new THREE.MeshStandardMaterial({color:0x4d6060}));bar.rotation.z=Math.PI/2;bar.position.set(0,.49,-.25);details.add(bar);boardGroup.add(details);
     }
   }
+
+  function mat(color,roughness=1,extra={}){return new THREE.MeshStandardMaterial({color,roughness,flatShading:true,...extra});}
+  function addBox(group,w,h,d,color,x,y,z,rotY=0){
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.9));mesh.position.set(x,y,z);mesh.rotation.y=rotY;group.add(mesh);return mesh;
+  }
+  function makeRock(){
+    const g=new THREE.Group();
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1.35,1.9),0),mat(choice([0x7c7667,0x968c78,0x666e65])));
+    rock.scale.set(rand(.85,1.2),rand(.7,1.1),rand(.9,1.35));rock.position.y=.55;rock.rotation.set(rand(-.3,.3),rand(0,6),rand(-.3,.3));g.add(rock);
+    const foam=new THREE.Mesh(new THREE.TorusGeometry(1.4,.12,5,12),new THREE.MeshBasicMaterial({color:0xeaffff}));
+    foam.rotation.x=Math.PI/2;foam.scale.set(1.1,.7,1);foam.position.y=.09;g.add(foam);
+    return g;
+  }
+  function makeLog(){
+    const g=new THREE.Group();
+    const wood=mat(0x87542e,.95),end=mat(0xc18a59,.95);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,3.2,8),wood);body.rotation.z=Math.PI/2;body.position.y=.45;g.add(body);
+    for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.CircleGeometry(.43,8),end);cap.position.set(side*1.61,.45,0);cap.rotation.y=side*Math.PI/2;g.add(cap);}
+    return g;
+  }
+  function makeBuoy(){
+    const g=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.SphereGeometry(.72,10,7),mat(0xe4e9d8));base.scale.y=.58;base.position.y=.38;g.add(base);
+    const cone=new THREE.Mesh(new THREE.CylinderGeometry(.28,.54,1.05,8),mat(0xe75c43));cone.position.y=.95;g.add(cone);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.49,.42,.18,8),mat(0xffe8bb));band.position.y=.95;g.add(band);
+    const top=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat(0x4d6e76));top.position.y=1.52;g.add(top);
+    return g;
+  }
+  function makeTreeObstacle(){
+    const g=new THREE.Group();
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.48,3.4,7),mat(0x865a36));trunk.position.y=1.7;g.add(trunk);
+    const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(1.25,0),mat(0x398952));crown.position.y=3.1;g.add(crown);
+    for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.38,2.8,5),mat(0x2d7d4c));leaf.position.set(Math.cos(i*1.25)*.7,3.25,Math.sin(i*1.25)*.7);leaf.rotation.z=-Math.cos(i*1.25)*.65;leaf.rotation.x=Math.sin(i*1.25)*.65;g.add(leaf);}
+    return g;
+  }
+  function makeGap(){
+    const g=new THREE.Group();
+    const hole=new THREE.Mesh(new THREE.CircleGeometry(2.45,20),new THREE.MeshBasicMaterial({color:0x043246}));hole.rotation.x=-Math.PI/2;hole.position.y=.03;g.add(hole);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(2.35,.18,6,22),new THREE.MeshBasicMaterial({color:0xe1ffff}));rim.rotation.x=Math.PI/2;rim.position.y=.08;g.add(rim);
+    return g;
+  }
+  function makeShell(){
+    const g=new THREE.Group();
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(.48,10,7),new THREE.MeshStandardMaterial({color:0xffd77b,metalness:.18,roughness:.34,flatShading:true}));
+    shell.scale.set(1.1,.72,.42);shell.position.y=1.05;g.add(shell);
+    const ribs=mat(0xb98243,.42);
+    for(let i=-2;i<=2;i++){const line=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.54,4),ribs);line.position.set(i*.13,1.1,.01);line.rotation.z=(i*.17);line.rotation.x=.12;g.add(line);}
+    const glow=new THREE.Mesh(new THREE.TorusGeometry(.58,.028,5,18),new THREE.MeshBasicMaterial({color:0xffefad,transparent:true,opacity:.7}));glow.position.y=1.05;g.add(glow);
+    return g;
+  }
+  function makeTurtle(){
+    const g=new THREE.Group();
+    const green=mat(0x65ad79),shell=mat(0x477b59),belly=mat(0xb0cf8a);
+    const body=new THREE.Mesh(new THREE.SphereGeometry(.83,10,7),belly);body.scale.set(1.1,.4,1);body.position.y=.53;g.add(body);
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.78,10,7),shell);dome.scale.set(1,.72,1.1);dome.position.y=.89;g.add(dome);
+    for(const side of [-1,1])for(const front of [-1,1]){const leg=new THREE.Mesh(new THREE.SphereGeometry(.28,7,6),green);leg.scale.set(1,.55,1.2);leg.position.set(side*.67,.38,front*.48);g.add(leg);}
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.32,8,6),green);head.position.set(0,.68,1.0);g.add(head);
+    const eyeMat=new THREE.MeshBasicMaterial({color:0x142c2c});for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,5,4),eyeMat);eye.position.set(side*.18,.78,1.22);g.add(eye);}
+    return g;
+  }
+  function makeBubble(){
+    const g=new THREE.Group();
+    const bubble=new THREE.Mesh(new THREE.SphereGeometry(.72,12,9),new THREE.MeshPhysicalMaterial({color:0x9cf4ee,transparent:true,opacity:.48,roughness:.08,metalness:.1,transmission:.3}));
+    bubble.position.y=1.2;g.add(bubble);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.84,.055,7,24),new THREE.MeshBasicMaterial({color:0xc5ffff}));ring.position.y=1.2;g.add(ring);
+    return g;
+  }
+  const powerColors={shield:0x86e8ec,magnet:0xe0a6ed,double:0xffd57e,wrench:0xb5e99e,freeze:0xa7d2ff};
+  function makePower(type){
+    const g=new THREE.Group(),color=powerColors[type]||0xffffff;
+    const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.55,roughness:.25,metalness:.12}));core.position.y=1.15;g.add(core);
+    const hoop=new THREE.Mesh(new THREE.TorusGeometry(.83,.055,7,24),new THREE.MeshBasicMaterial({color}));hoop.position.y=1.15;g.add(hoop);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(1.05,.025,5,24),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.6}));halo.position.y=1.15;halo.rotation.x=.5;g.add(halo);
+    return g;
+  }
+  function makeHazard(type,extra={}){
+    const g=type==="rock"?makeRock():type==="log"?makeLog():type==="buoy"?makeBuoy():type==="tree"?makeTreeObstacle():type==="gap"?makeGap():type==="shell"?makeShell():type==="turtle"?makeTurtle():type==="bubble"?makeBubble():type==="power"?makePower(extra.power):makeRock();
+    if(type==="shell"||type==="power"||type==="bubble")g.position.y=.15;
+    return g;
+  }
+  function addWorldItem(type,lane,z,extra={}){
+    const group=makeHazard(type,extra);group.position.x=lane;group.position.z=z;scene.add(group);
+    const item={type,lane,z,group,extra,checked:false};
+    hazards.push(item);return item;
+  }
+  function spawnPattern(z){
+    const lanes=[-LANE_SPACING,0,LANE_SPACING];
+    const shuffled=lanes.slice().sort(()=>Math.random()-.5);
+    const harder=game.runMode==="hard";
+    const count=Math.random()<(harder?.58:.36)?2:1;
+    const blocked=shuffled.slice(0,count);
+    const hazardTypes=["rock","log","buoy","tree","gap"];
+    blocked.forEach((lane,index)=>addWorldItem(choice(hazardTypes),lane,z+index*3));
+    const safe=lanes.filter(l=>!blocked.includes(l));
+    const shellLane=choice(safe.length?safe:lanes);
+    const shellCount=3+Math.floor(Math.random()*3);
+    for(let i=0;i<shellCount;i++)addWorldItem("shell",shellLane,z+18+i*6.5);
+    if(Math.random()<(harder?.035:.11)){
+      const power=choice(["shield","magnet","double","wrench","freeze"]);
+      addWorldItem("power",choice(safe.length?safe:lanes),z+38,{power});
+    }
+    if(Math.random()<.09)addWorldItem("turtle",choice(lanes),z+45);
+    if(Math.random()<.045)addWorldItem("bubble",choice(lanes),z+56);
+    if(Math.random()<.08)addWorldItem("log",choice(lanes),z+62);
+  }
+  function clearHazards(){
+    hazards.forEach(item=>scene.remove(item.group));hazards=[];game.spawnDistance=-165;
+  }
+  function spawnAhead(){
+    while(game.spawnDistance>-Math.max(170,game.distance+150)){
+      spawnPattern(game.spawnDistance);game.spawnDistance-=rand(42,65);
+    }
+  }
+  function updateScenery(dt){
+    const move=game.state==="play"?game.speed*dt:5*dt;
+    scenery.forEach(entry=>{
+      entry.group.position.z+=move;
+      if(entry.group.position.z>28)entry.group.position.z-=275;
+    });
+    if(waterMaterial)waterMaterial.uniforms.uTime.value+=dt;
+  }
+  function updateBoardVisual(){
+    if(!boardGroup)return;
+    const jump=game.jumpHeight||0;
+    boardGroup.position.x=-.2+game.playerX*.105;
+    boardGroup.position.y=-1.16+jump*.13;
+    boardGroup.rotation.z=clamp(-game.velocityX*.008,-.22,.22);
+    boardGroup.rotation.x=jump*.018;
+    boardGroup.rotation.y=clamp(-game.velocityX*.012,-.22,.22);
+    const sideCracks=boardGroup.getObjectByName("damage-markers");
+    if(sideCracks)sideCracks.visible=game.damage.left||game.damage.right;
+  }
+  function addDamageMarkers(){
+    const cracks=new THREE.Group();cracks.name="damage-markers";
+    const material=new THREE.MeshBasicMaterial({color:0x2c3434});
+    for(const side of [-1,1]){
+      const line=new THREE.Mesh(new THREE.BoxGeometry(.028,.025,.6),material);
+      line.position.set(side*.32,.17,side*.15);line.rotation.y=side*.42;cracks.add(line);
+    }
+    boardGroup.add(cracks);
+  }
+  function updateHealth(){
+    const parts=$$("#boardHealth i");
+    parts[0].classList.toggle("damaged",!!game.damage.left);
+    parts[1].classList.toggle("damaged",!!game.damage.right);
+    const marker=boardGroup&&boardGroup.getObjectByName("damage-markers");
+    if(marker)marker.visible=game.damage.left||game.damage.right;
+  }
+
+  function makeMissions(){
+    profile.missionDay=nowDay();
+    profile.missions=[
+      {id:"shells",title:"A pocket full",detail:"Collect 35 seashells",target:35,progress:0,reward:70,done:false,type:"shells"},
+      {id:"distance",title:"Keep the current",detail:"Travel 1,200 metres",target:1200,progress:0,reward:90,done:false,type:"distance"},
+      {id:"air",title:"Turtle time",detail:"Spend 20 seconds airborne",target:20,progress:0,reward:80,done:false,type:"air"}
+    ];
+    saveProfile();
+  }
+  function checkMissions(){if(profile.missionDay!==nowDay()||!Array.isArray(profile.missions)||profile.missions.length!==3)makeMissions();}
+  function missionProgress(type,amount){
+    let completed=false;
+    profile.missions.forEach(m=>{
+      if(m.done||m.type!==type)return;
+      m.progress=Math.min(m.target,m.progress+amount);
+      if(m.progress>=m.target){m.done=true;completed=true;profile.shells+=m.reward;profile.stats.missions++;toast("Mission complete · +"+m.reward+" shells");tone(740,.14);}
+    });
+    if(completed||type!=="distance")saveProfile();
+  }
+  function checkAchievements(){
+    achievements.forEach(a=>{
+      if(!profile.achievements.includes(a.id)&&a.test(profile)){
+        profile.achievements.push(a.id);profile.shells+=a.reward;toast("Achievement · "+a.name+" · +"+a.reward);
+      }
+    });
+    saveProfile();
+  }
