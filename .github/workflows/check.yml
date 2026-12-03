@@ -18,3 +18,5 @@ jobs:
           node-version: 22
       - name: Check browser JavaScript
         run: npm run check
+      - name: Check Wave Rider 2 module syntax
+        run: node --input-type=module --check < wave-rider-2/game.js
