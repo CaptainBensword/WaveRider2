@@ -172,3 +172,191 @@
   function resize(){width=innerWidth;height=innerHeight;if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));renderer.setSize(width,height,false);}if(camera){camera.aspect=width/height;camera.updateProjectionMatrix();}}
   function random(min,max){return min+Math.random()*(max-min);}
   function choose(a){return a[Math.floor(Math.random()*a.length)];}
+  function addWorld(mesh,kind,x,z,extra={}){
+    mesh.position.x=x;mesh.position.z=z;scene.add(mesh);
+    const item={mesh,kind,x,z,checked:false,...extra};worldObjects.push(item);return item;
+  }
+  function rockObstacle(ice=false){
+    const g=new THREE.Group();const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),mat(ice?"#a9dbe3":"#777d78",.92));
+    rock.scale.set(random(1.1,1.7),random(1.0,1.7),random(1.1,1.6));rock.rotation.set(random(-.3,.3),random(0,6),random(-.2,.2));g.add(rock);
+    const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(.62,0),mat(ice?"#e1faff":"#a0a38f",.9));cap.scale.set(1.3,.35,1.1);cap.position.y=.85;g.add(cap);
+    return g;
+  }
+  function makeLog(){
+    const g=new THREE.Group();const log=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,6,9),mat("#80583a",.86));log.rotation.z=Math.PI/2;log.rotation.x=.04;log.position.y=.25;g.add(log);
+    [-2.6,2.6].forEach(x=>{const end=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.08,9),mat("#c18b5f"));end.rotation.z=Math.PI/2;end.position.x=x;end.position.y=.25;g.add(end);});
+    return g;
+  }
+  function makeBuoy(){
+    const g=new THREE.Group();const base=new THREE.Mesh(new THREE.SphereGeometry(.72,12,9),mat("#e75e4c",.42));base.scale.y=.82;base.position.y=.5;g.add(base);
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.62,.10,7,16),mat("#fff0cf",.42));band.position.y=.66;band.rotation.x=Math.PI/2;g.add(band);
+    const top=new THREE.Mesh(new THREE.ConeGeometry(.28,.55,8),mat("#f3c65e"));top.position.y=1.22;g.add(top);return g;
+  }
+  function makeBarrier(){
+    const g=new THREE.Group();const wood=mat("#8b5939");
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(5.5,.36,.42),wood);beam.position.y=1.0;g.add(beam);
+    [-2.3,2.3].forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(.3,1.4,.32),wood);post.position.set(x,.43,0);g.add(post);});
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(5.2,.15,.44),mat("#f4eee0"));stripe.position.y=1.02;g.add(stripe);return g;
+  }
+  function makePalmHazard(){
+    const g=palmTree();g.scale.set(.85,.82,.85);g.rotation.z=.2;return g;
+  }
+  function makeShark(){
+    const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat("#647f8f",.4));body.scale.set(.72,.65,2.1);body.position.y=.35;g.add(body);
+    const fin=new THREE.Mesh(new THREE.ConeGeometry(.75,1.15,4),mat("#465f6e"));fin.position.set(0,1.1,-.15);g.add(fin);
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(.58,1.0,4),mat("#607e8b"));tail.position.set(0,.35,1.8);tail.rotation.x=Math.PI;g.add(tail);
+    const snout=new THREE.Mesh(new THREE.ConeGeometry(.45,.9,8),mat("#718b98"));snout.rotation.x=-Math.PI/2;snout.position.set(0,.22,-1.4);g.add(snout);
+    return g;
+  }
+  function makeDolphin(){
+    const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),mat("#729eac",.35,.1));body.scale.set(.65,.65,1.8);body.position.y=.55;g.add(body);
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(.34,.85,8),mat("#84b7c1"));nose.rotation.x=-Math.PI/2;nose.position.set(0,.42,-1.72);g.add(nose);
+    const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.42,.95,4),mat("#527c8c"));dorsal.position.set(0,1.05,.1);g.add(dorsal);
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(.5,.8,4),mat("#527c8c"));tail.position.set(0,.45,1.7);tail.rotation.x=Math.PI/2;g.add(tail);return g;
+  }
+  function makeTurtle(){
+    const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.9,12,8),mat("#5dba83",.66));body.scale.set(1.2,.37,1.05);body.position.y=.38;g.add(body);
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(.86,10,8),mat("#49785b",.82));shell.scale.set(1.05,.72,1);shell.position.y=.68;g.add(shell);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),mat("#7cce91"));head.position.set(0,.42,-1.0);g.add(head);
+    for(const x of [-.7,.7])for(const z of [-.55,.6]){const leg=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),mat("#65bd83"));leg.position.set(x,.23,z);g.add(leg);}
+    return g;
+  }
+  function makeBubble(){
+    const g=new THREE.Group();const bubble=new THREE.Mesh(new THREE.SphereGeometry(.62,14,10),new THREE.MeshPhysicalMaterial({color:"#a6f7ff",roughness:.08,metalness:.12,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.05}));g.add(bubble);
+    const shine=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:"#ffffff"}));shine.position.set(-.2,.25,-.3);g.add(shine);return g;
+  }
+  function makeStarfish(){
+    const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5;const r=i%2===0?.74:.34;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);}shape.closePath();
+    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:2});
+    const g=new THREE.Group();const star=new THREE.Mesh(geometry,mat("#f6cc65",.28,.25));star.rotation.x=-Math.PI/2;star.rotation.z=random(-.5,.5);star.position.y=.58;g.add(star);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(.9,.035,5,22),new THREE.MeshBasicMaterial({color:"#ffe5a1",transparent:true,opacity:.55}));halo.rotation.x=Math.PI/2;halo.position.y=.58;g.add(halo);return g;
+  }
+  function makePower(type){
+    const colors={shield:"#73e7e1",magnet:"#d89be9",double:"#f5d16f",wrench:"#a9dcae",freeze:"#9bcfff"};
+    const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.075,7,24),mat(colors[type],.3,.24));ring.rotation.x=Math.PI/2;ring.position.y=1.3;g.add(ring);
+    const gem=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,0),new THREE.MeshStandardMaterial({color:colors[type],roughness:.2,metalness:.35,emissive:colors[type],emissiveIntensity:.18}));gem.position.y=1.3;g.add(gem);
+    return g;
+  }
+  function makeWaterfall(){
+    const g=new THREE.Group();const sheet=new THREE.Mesh(new THREE.BoxGeometry(7,5,.28),new THREE.MeshPhysicalMaterial({color:"#b8f9fa",roughness:.13,transparent:true,opacity:.86,metalness:.08}));sheet.position.y=2.5;g.add(sheet);
+    for(let x=-2.5;x<=2.5;x+=1.25){const streak=new THREE.Mesh(new THREE.BoxGeometry(.12,4.6,.33),new THREE.MeshBasicMaterial({color:"#efffff",transparent:true,opacity:.65}));streak.position.set(x,2.5,.2);g.add(streak);}
+    return g;
+  }
+  function makeGap(){
+    const g=new THREE.Group();const hole=new THREE.Mesh(new THREE.CircleGeometry(2.8,22),new THREE.MeshBasicMaterial({color:"#073548"}));hole.rotation.x=-Math.PI/2;hole.position.y=.035;g.add(hole);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(2.65,.14,6,32),mat("#d0ffff",.42));rim.rotation.x=Math.PI/2;rim.position.y=.06;g.add(rim);return g;
+  }
+  function buildObstacle(type,x,z,extra={}){
+    let mesh;
+    if(type==="rock")mesh=rockObstacle(false);
+    else if(type==="ice")mesh=rockObstacle(true);
+    else if(type==="log")mesh=makeLog();
+    else if(type==="buoy")mesh=makeBuoy();
+    else if(type==="barrier")mesh=makeBarrier();
+    else if(type==="palm")mesh=makePalmHazard();
+    else if(type==="shark")mesh=makeShark();
+    else if(type==="dolphin")mesh=makeDolphin();
+    else if(type==="turtle")mesh=makeTurtle();
+    else if(type==="bubble")mesh=makeBubble();
+    else if(type==="star")mesh=makeStarfish();
+    else if(type==="power")mesh=makePower(extra.power||"shield");
+    else if(type==="waterfall")mesh=makeWaterfall();
+    else if(type==="gap")mesh=makeGap();
+    else mesh=rockObstacle(false);
+    const item=addWorld(mesh,type,x,z,extra);item.baseY=mesh.position.y;return item;
+  }
+  const lanes=[-8,0,8];
+  function spawnWave(z){
+    const shuffled=lanes.slice().sort(()=>Math.random()-.5);
+    const blockCount=runMode==="hard"?(Math.random()<.77?2:1):(Math.random()<.48?2:1);
+    const blocked=shuffled.slice(0,blockCount),safe=lanes.filter(l=>!blocked.includes(l));
+    const hazards=["rock","log","buoy","barrier","palm","ice","waterfall","gap","shark"];
+    blocked.forEach((x,i)=>buildObstacle(choose(hazards),x,z-i*2,{jumpable:true}));
+    const starLane=choose(safe.length?safe:lanes);
+    for(let i=0;i<3+Math.floor(Math.random()*3);i++)buildObstacle("star",starLane,z-15-i*7,{});
+    if(Math.random()<(runMode==="hard"?.035:.10)){
+      const p=choose(["shield","magnet","double","wrench","freeze"]);buildObstacle("power",choose(safe.length?safe:lanes),z-35,{power:p});
+    }
+    if(Math.random()<.11)buildObstacle("turtle",choose(lanes),z-48);
+    if(Math.random()<.07)buildObstacle("bubble",choose(lanes),z-62);
+    if(Math.random()<.08)buildObstacle("dolphin",choose(lanes),z-30,{sway:true,phase:Math.random()*6});
+  }
+  function spawnAhead(){
+    while(spawnDistance<distance+180){spawnWave(spawnDistance-distance-165);spawnDistance+=random(runMode==="hard"?38:48,runMode==="hard"?56:70);}
+  }
+  function updateDamageUI(){
+    const bars=$$("#health i");bars[0].classList.toggle("broken",sideDamage.left);bars[1].classList.toggle("broken",sideDamage.right);
+  }
+  function updatePowersUI(){
+    const label={shield:"SHIELD",magnet:"MAGNET",double:"×2 SCORE",freeze:"SLOW WATER"};
+    $("#activePowers").innerHTML=Object.entries(powers).filter(([k,v])=>v>0).map(([k,v])=>'<span class="power-pill">'+label[k]+' · '+Math.ceil(v)+'s</span>').join("");
+  }
+  function updateHUD(force=false){
+    const now=performance.now();if(!force&&now-lastHUD<90)return;lastHUD=now;
+    $("#distance").innerHTML=Math.floor(distance).toLocaleString()+'<span>m</span>';
+    $("#score").textContent=Math.floor(score).toLocaleString();
+    $("#shells").textContent=runStarfish.toLocaleString();
+    updateDamageUI();updatePowersUI();
+  }
+  function makeSplash(x,z,color="#d8ffff"){
+    if(particles.length>60)return;
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.08,5,4),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.75}));
+    mesh.position.set(x,.2,z);scene.add(mesh);particles.push({mesh,life:.6,vx:random(-2,2),vy:random(.8,3),vz:random(-2,2)});
+  }
+  function burstAt(item,color){
+    for(let i=0;i<7;i++)makeSplash(item.mesh.position.x+random(-.7,.7),item.mesh.position.z+random(-.4,.4),color);
+  }
+  function collectStar(item){
+    item.checked=true;scene.remove(item.mesh);runStarfish++;profile.starfish++;profile.stats.starfish++;score+=40*(powers.double>0?2:1);
+    updateMission("shells",1);burstAt(item,"#ffe6a0");sound(730+Math.min(runStarfish%6,5)*55,.06);
+    updateProfileUI();if(runStarfish%5===0)save();
+  }
+  function activatePower(type,item){
+    if(type==="wrench"){
+      if(sideDamage.left||sideDamage.right){sideDamage.left=false;sideDamage.right=false;notify("Wrench · board repaired");}
+      else {powers.shield=15;notify("Wrench · spare shield");}
+    }else{
+      powers[type]=15;
+      const labels={shield:"Shield activated",magnet:"Starfish magnet",double:"Double score",freeze:"Water slowed"};
+      notify(labels[type]+" · 15 seconds");
+    }
+    item.checked=true;burstAt(item,"#aefaf2");sound(600,.14);updateDamageUI();
+  }
+  function boostFrom(type,item){
+    jumpTime=1.5;jumpHeight=.03;item.checked=true;
+    if(type==="turtle"){profile.stats.turtles++;updateMission("turtles",1);}
+    notify(type==="turtle"?"Turtle launch!":"Bubble boost!");sound(460,.2);burstAt(item,"#d9ffff");save();
+  }
+  function hitObstacle(item,dx){
+    if(powers.shield>0){powers.shield=0;notify("Shield absorbed the impact");sound(180,.12);return;}
+    if(Math.abs(dx)<1.08){endRun("direct");return;}
+    const side=dx<0?"left":"right";
+    if(sideDamage[side]){endRun("broken");return;}
+    sideDamage[side]=true;updateDamageUI();notify(side==="left"?"Left rail damaged":"Right rail damaged");sound(120,.18);
+  }
+  function collide(){
+    for(const item of worldObjects){
+      if(item.checked)continue;
+      const z=item.mesh.position.z;
+      if(z< -2.2||z>2.8)continue;
+      const dx=item.mesh.position.x-playerX;
+      if(item.kind==="star"){
+        if(Math.abs(dx)<2.15||(powers.magnet>0&&Math.abs(dx)<7)){collectStar(item);}
+        continue;
+      }
+      if(item.kind==="power"){
+        if(Math.abs(dx)<1.9)activatePower(item.power,item);
+        continue;
+      }
+      if(item.kind==="turtle"||item.kind==="bubble"){
+        if(Math.abs(dx)<2.0)boostFrom(item.kind,item);
+        continue;
+      }
+      if(jumpHeight>.95&&item.kind!=="waterfall")continue;
+      if(Math.abs(dx)<2.2){
+        item.checked=true;
+        hitObstacle(item,dx);
+        if(state!=="play")return;
+      }
+    }
+  }
