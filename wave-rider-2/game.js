@@ -674,3 +674,33 @@
     if(key==="a"||key==="arrowleft")input.left=true;
     if(key==="d"||key==="arrowright")input.right=true;
     if(key==="w"||key==="arrowup"||key===" "){if(!input.jump){input.jump=true;jump();}}
+){if(!input.jump){input.jump=true;jump();}}
+  });
+  window.addEventListener("keyup",event=>{
+    const key=event.key.toLowerCase();
+    if(key==="a"||key==="arrowleft")input.left=false;
+    if(key==="d"||key==="arrowright")input.right=false;
+    if(key==="w"||key==="arrowup"||key===" ")input.jump=false;
+  });
+  window.addEventListener("blur",()=>{input.left=input.right=input.jump=false;if(gameState==="play")pauseRide();});
+  $$("[data-touch]").forEach(button=>{
+    const key=button.dataset.touch;
+    const down=event=>{event.preventDefault();if(key==="left")input.left=true;if(key==="right")input.right=true;if(key==="jump"&&!input.jump){input.jump=true;jump();}};
+    const up=event=>{event.preventDefault();if(key==="left")input.left=false;if(key==="right")input.right=false;if(key==="jump")input.jump=false;};
+    button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",up);button.addEventListener("pointerleave",up);
+  });
+  window.addEventListener("resize",resizeCanvas);
+
+  function frame(time) {
+    const dt=Math.min(.04,(time-lastFrame)/1000||0);lastFrame=time;
+    if(gameState==="play")updateRun(dt);
+    drawScene(time);
+    requestAnimationFrame(frame);
+  }
+
+  checkDailyReset();
+  $("[data-mode='normal']").classList.toggle("selected",profile.mode==="normal");
+  $("[data-mode='hard']").classList.toggle("selected",profile.mode==="hard");
+  updateHomeStats();resizeCanvas();
+  lastFrame=performance.now();requestAnimationFrame(frame);
+})();
