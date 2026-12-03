@@ -6,7 +6,7 @@
   const SAVE_KEY = "wave-rider-2-3d-save-v1";
   const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
   const rides = [
-    {id:"wooden",name:"Wooden Surfer",type:"SURFBOARD",cost:0,color:"#c58c58",speed:2,turn:2,grip:2},
+    {id:"wooden",name:"Wooden Surfer",type:"SURFBOARD",cost:0,color:"#3d93d8",speed:2,turn:2,grip:2},
     {id:"sun",name:"Sun Surfer",type:"SURFBOARD",cost:250,color:"#f5c95c",speed:3,turn:3,grip:2},
     {id:"fireclub",name:"Fireclub Surfer",type:"SURFBOARD",cost:250,color:"#ef7549",speed:2,turn:4,grip:3},
     {id:"shark",name:"Shark Surfer",type:"SURFBOARD",cost:500,color:"#4b9cbd",speed:4,turn:3,grip:2},
@@ -197,7 +197,7 @@
     const stripeMat=mat("#f5ffff",.3);[1.35,.25].forEach(along=>{const chevron=new THREE.Shape();chevron.moveTo(-.62,along-.18);chevron.lineTo(0,along+.28);chevron.lineTo(.62,along-.18);chevron.lineTo(.62,along+.02);chevron.lineTo(0,along+.48);chevron.lineTo(-.62,along+.02);chevron.closePath();const stripe=new THREE.Mesh(new THREE.ShapeGeometry(chevron,10),stripeMat);stripe.rotation.x=-Math.PI/2;stripe.position.y=.315;board.add(stripe);});
     const foamMat=new THREE.MeshBasicMaterial({color:"#a9ffff",transparent:true,opacity:.36});
     for(let i=0;i<2;i++){const trail=new THREE.Mesh(new THREE.TorusGeometry(1.05+i*.34,.035,5,32),foamMat);trail.rotation.x=Math.PI/2;trail.position.set(i===0?-.8:.8,.14,2.7+i*.22);board.add(trail);}
-    board.position.set(0,.52,1.2);
+    board.position.set(-1.8,.52,1.2);
   }
   function updateBoardAppearance(){
     activeRide=rides.find(r=>r.id===profile.selected)||rides[0];
@@ -439,8 +439,8 @@
     runMode=profile.mode;speed=runMode==="hard"?32:23;biomeIndex=-1;landscapeCount=0;
     checkMissions();state="play";ui.menu.hidden=true;ui.pause.hidden=true;ui.end.hidden=true;ui.hud.hidden=false;
     ui.touch.hidden=!matchMedia("(pointer:coarse)").matches;
-    updateBoardAppearance();board.position.set(0,.52,1.2);board.rotation.set(0,0,0);
-    camera.position.set(0,5.2,10.5);camera.lookAt(0,.1,-48);
+    updateBoardAppearance();board.position.set(-1.8,.52,1.2);board.rotation.set(0,0,0);
+    camera.position.set(playerX,5.7,9.4);camera.lookAt(playerX,.05,-35);
     changeBiome(0);spawnAhead();updateHUD(true);lastTime=performance.now();sound(340,.14);
   }
   function pauseRide(){
@@ -517,19 +517,19 @@
     spawnAhead();
     const biome=Math.floor(distance/950)%biomes.length;
     if(biome!==biomeIndex)changeBiome(biome);
-    board.position.x=playerX;board.position.y=.52+jumpHeight*2.65+Math.sin(clock*7)*.045;
+    board.position.x=playerX-1.8;board.position.y=.52+jumpHeight*2.65+Math.sin(clock*7)*.045;
     board.rotation.z=THREE.MathUtils.lerp(board.rotation.z,-playerVel*.025,.12);
     board.rotation.x=THREE.MathUtils.lerp(board.rotation.x,-jumpHeight*.055,.09);
-    camera.position.x=THREE.MathUtils.lerp(camera.position.x,playerX*.16,.07);
+    camera.position.x=THREE.MathUtils.lerp(camera.position.x,playerX,.10);
     camera.position.y=5.2+jumpHeight*.12;
-    camera.lookAt(camera.position.x*.22,.05,-48);
+    camera.lookAt(camera.position.x,.05,-35);
     camera.rotation.z=-playerVel*.0018;
     if(distance-lastAutoSave>30){lastAutoSave=distance;save();}
     updateHUD();
   }
   function idleScene(dt){
     waterUniforms.uTime.value+=dt*.75;
-    decor.forEach(d=>{d.mesh.position.z+=dt*1.8;if(d.mesh.position.z>24)d.mesh.position.z-=285;});
+    decor.forEach(d=>{d.mesh.position.z+=dt*1.8;if(d.mesh.position.z>24)d.mesh.position.z-=420;});
     board.position.y=.52+Math.sin(clock*1.1)*.06;
     board.rotation.z=Math.sin(clock*.65)*.018;
   }
