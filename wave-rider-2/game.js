@@ -8,7 +8,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const rand = (a,b) => a + Math.random()*(b-a);
   const choice = list => list[Math.floor(Math.random()*list.length)];
-  const nowDay = () => {const d=new Date();return \`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}\`;};
+  const nowDay = () => {const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 
   const rides = [
     {id:"wooden",name:"Wooden Surfer",type:"SURFBOARD",cost:0,color:0xb8a17b,speed:2,handling:3,durability:3,description:"The simple board that started it all."},
