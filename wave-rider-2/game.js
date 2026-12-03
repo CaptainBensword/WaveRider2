@@ -326,4 +326,142 @@
   }
   function randomSeed(i){return .7+((i*37)%11)/20;}
   function drawRock(x,y,s,ice=false) {
-    ctx.save();ctx.translate(x,y);c
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    ctx.fillStyle=ice?"#9ddbe2":"#716d63";ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(-19,-23);ctx.lineTo(-4,-36);ctx.lineTo(17,-31);ctx.lineTo(30,-10);ctx.lineTo(24,2);ctx.closePath();ctx.fill();
+    ctx.fillStyle=ice?"#e0ffff":"#aaa18c";ctx.beginPath();ctx.moveTo(-19,-23);ctx.lineTo(-4,-36);ctx.lineTo(17,-31);ctx.lineTo(4,-16);ctx.lineTo(-9,-13);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#273d42";ctx.beginPath();ctx.ellipse(0,0,26,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  function drawLog(x,y,s) {
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(-.12);
+    ctx.fillStyle="#583d2d";ctx.fillRect(-35,-10,70,19);ctx.fillStyle="#966749";ctx.fillRect(-31,-10,62,5);
+    ctx.fillStyle="#c08b61";ctx.beginPath();ctx.ellipse(-34,-.5,6,9,0,0,Math.PI*2);ctx.ellipse(35,-.5,6,9,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#5a4030";ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(-18,-5);ctx.lineTo(-12,5);ctx.moveTo(4,-4);ctx.lineTo(10,6);ctx.stroke();ctx.restore();
+  }
+  function drawBuoy(x,y,s) {
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#d8f5ed";ctx.beginPath();ctx.ellipse(0,1,12,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#e86d57";ctx.beginPath();ctx.moveTo(-10,-1);ctx.lineTo(-7,-17);ctx.lineTo(7,-17);ctx.lineTo(10,-1);ctx.closePath();ctx.fill();ctx.fillStyle="#fff1cf";ctx.fillRect(-7,-13,14,4);ctx.fillStyle="#f2f4e9";ctx.beginPath();ctx.ellipse(0,-17,7,3,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  function drawReeds(x,y,s) {
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle="#327c67";ctx.lineWidth=4;ctx.lineCap="round";
+    for(let i=0;i<5;i++){const dx=(i-2)*7;ctx.beginPath();ctx.moveTo(dx,0);ctx.quadraticCurveTo(dx-5,-17,dx+(i%2?9:-7),-34-(i%3)*5);ctx.stroke();}
+    ctx.fillStyle="#a0d2ad";ctx.beginPath();ctx.ellipse(0,-2,24,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  function drawDock(x,y,s) {
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#604832";ctx.fillRect(-34,-8,68,12);ctx.fillStyle="#b88a5b";ctx.fillRect(-31,-13,62,7);
+    ctx.fillStyle="#4b382b";ctx.fillRect(-28,1,5,20);ctx.fillRect(23,1,5,20);ctx.restore();
+  }
+  function drawTurtle(x,y,s) {
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#70ba8e";ctx.beginPath();ctx.ellipse(0,0,22,11,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#427e67";ctx.beginPath();ctx.ellipse(-2,-3,15,12,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#a5d6a8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-14,-3);ctx.lineTo(10,-3);ctx.moveTo(-2,-13);ctx.lineTo(-2,8);ctx.stroke();
+    ctx.fillStyle="#70ba8e";ctx.beginPath();ctx.arc(22,-2,7,0,Math.PI*2);ctx.fill();ctx.fillStyle="#172d30";ctx.beginPath();ctx.arc(24,-4,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  function drawShell(x,y,s) {
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.shadowColor="#ffe7a2";ctx.shadowBlur=14;ctx.fillStyle="#f5d48b";ctx.beginPath();ctx.arc(0,0,8,Math.PI,0);ctx.quadraticCurveTo(9,11,0,12);ctx.quadraticCurveTo(-9,11,-8,0);ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle="#c48c4d";ctx.lineWidth=1;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(0,1);ctx.quadraticCurveTo(i*3,-1,i*3.1,9);ctx.stroke();}ctx.restore();
+  }
+  function drawPower(x,y,s,type) {
+    const colors={shield:"#82dfe3",magnet:"#e0a6e8",double:"#ffdf8e",wrench:"#c6e4b4",freeze:"#a3c9ff"};
+    const labels={shield:"S",magnet:"M",double:"×2",wrench:"W",freeze:"❄"};
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.shadowColor=colors[type];ctx.shadowBlur=15;ctx.fillStyle=colors[type];ctx.globalAlpha=.23;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.strokeStyle=colors[type];ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#efffff";ctx.font=`bold ${type==="double"?10:13}px ui-monospace,monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(labels[type],0,1);ctx.restore();
+  }
+  function drawObstacle(item,z,time) {
+    const p=project(item.x,z,time);const s=p.scale*Math.min(canvasWidth,canvasHeight)*.52;
+    if (s<.035) return;
+    switch(item.type){
+      case "rock": drawRock(p.x,p.y,s,false);break;
+      case "ice": drawRock(p.x,p.y,s,true);break;
+      case "log": drawLog(p.x,p.y,s);break;
+      case "buoy": drawBuoy(p.x,p.y,s);break;
+      case "reeds": drawReeds(p.x,p.y,s);break;
+      case "dock": drawDock(p.x,p.y,s);break;
+      case "waterfall":
+        ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);ctx.fillStyle="#dbffff";ctx.globalAlpha=.84;ctx.beginPath();ctx.moveTo(-25,-4);ctx.quadraticCurveTo(-21,-28,0,-29);ctx.quadraticCurveTo(23,-26,25,-4);ctx.lineTo(16,6);ctx.lineTo(-18,6);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.fillStyle="#3aafc3";ctx.fillRect(-18,-3,36,8);ctx.strokeStyle="#f3ffff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,-17);ctx.lineTo(-8,-3);ctx.moveTo(2,-22);ctx.lineTo(4,-3);ctx.moveTo(13,-16);ctx.lineTo(11,-3);ctx.stroke();ctx.restore();break;
+      case "gap":
+        ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);ctx.fillStyle="#062d43";ctx.beginPath();ctx.ellipse(0,0,35,12,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#b8ffff";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-2,36,12,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#7be0e4";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-23,4);ctx.quadraticCurveTo(0,12,22,4);ctx.stroke();ctx.restore();break;
+      case "dolphin":
+        ctx.save();ctx.translate(p.x,p.y-7*s);ctx.scale(s,s);ctx.fillStyle="#6d9faf";ctx.beginPath();ctx.moveTo(-21,6);ctx.quadraticCurveTo(-17,-9,0,-12);ctx.quadraticCurveTo(14,-12,20,-2);ctx.lineTo(30,-9);ctx.lineTo(25,3);ctx.lineTo(16,2);ctx.quadraticCurveTo(3,17,-13,10);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-3,-9);ctx.lineTo(4,-22);ctx.lineTo(10,-8);ctx.closePath();ctx.fill();ctx.fillStyle="#f1ffff";ctx.beginPath();ctx.arc(12,-5,1.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#e5ffff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-23,14);ctx.quadraticCurveTo(0,19,22,14);ctx.stroke();ctx.restore();break;
+      case "turtle": drawTurtle(p.x,p.y,s);break;
+      case "shell": drawShell(p.x,p.y,s*.85);break;
+      case "power": drawPower(p.x,p.y,s,item.power);break;
+      case "bubble":
+        ctx.save();ctx.translate(p.x,p.y-8*s);ctx.scale(s,s);ctx.strokeStyle="#d9ffff";ctx.lineWidth=2;ctx.shadowColor="#b7ffff";ctx.shadowBlur=13;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#bfffff28";ctx.fill();ctx.beginPath();ctx.arc(-4,-5,3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.restore();break;
+    }
+  }
+  function drawBoard(time) {
+    const w=canvasWidth,h=canvasHeight;const ride=currentRide();const jump = gameState==="play" || gameState==="paused" ? (run.jumpHeight||0) : .02*Math.sin(time*.002);
+    const cx=riverCenter(0,time)+(run.playerX||0)*riverHalfWidth(0)*.78;const baseY=h*.89-jump*h*.19;
+    const boardW=Math.min(w*.145,124);const boardH=boardW*.72;
+    ctx.save();ctx.translate(cx,baseY);ctx.rotate(clamp((run.playerX||0)*-.12,-.16,.16));
+    ctx.fillStyle="#052c3e55";ctx.beginPath();ctx.ellipse(0,boardH*.32,boardW*.66,boardH*.22,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,-boardH*.83);ctx.bezierCurveTo(boardW*.44,-boardH*.48,boardW*.56,boardH*.34,boardW*.25,boardH*.66);ctx.quadraticCurveTo(0,boardH*.86,-boardW*.25,boardH*.66);ctx.bezierCurveTo(-boardW*.56,boardH*.34,-boardW*.44,-boardH*.48,0,-boardH*.83);ctx.closePath();
+    const deck=ctx.createLinearGradient(-boardW*.4,-boardH*.4,boardW*.4,boardH*.5);deck.addColorStop(0,"#e8ffff");deck.addColorStop(.48,ride.color);deck.addColorStop(1,"#164e79");ctx.fillStyle=deck;ctx.shadowColor="#052a3e7a";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle="#f1ffff";ctx.lineWidth=Math.max(2,boardW*.035);ctx.beginPath();ctx.moveTo(-boardW*.27,-boardH*.2);ctx.lineTo(0,-boardH*.52);ctx.lineTo(boardW*.27,-boardH*.2);ctx.stroke();
+    ctx.strokeStyle="#f3ffffa8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-boardW*.18,0);ctx.lineTo(boardW*.18,0);ctx.moveTo(-boardW*.14,boardH*.2);ctx.lineTo(boardW*.14,boardH*.2);ctx.stroke();
+    if(run.damage&&run.damage.left){ctx.strokeStyle="#382b38";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-boardW*.34,boardH*.06);ctx.lineTo(-boardW*.18,boardH*.2);ctx.lineTo(-boardW*.28,boardH*.32);ctx.stroke();}
+    if(run.damage&&run.damage.right){ctx.strokeStyle="#382b38";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(boardW*.34,boardH*.06);ctx.lineTo(boardW*.18,boardH*.2);ctx.lineTo(boardW*.28,boardH*.32);ctx.stroke();}
+    ctx.restore();
+  }
+  function drawObjects(time) {
+    if (!run.objects) return;
+    const objects=run.objects.slice().sort((a,b)=>b.world-a.world);
+    for(const item of objects){const z=item.world-run.distance;if(z>0&&z<1300)drawObstacle(item,z,time);}
+  }
+  function drawScene(time) {
+    if (!canvasWidth || !canvasHeight) return;
+    ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+    drawEnvironment(time);
+    if (run.objects && (gameState === "play" || gameState === "paused")) drawObjects(time);
+    drawBoard(time);
+    if (gameState==="play" && run.jumpHeight>.1) {
+      const p=riverCenter(0,time)+(run.playerX||0)*riverHalfWidth(0)*.78;
+      ctx.save();ctx.globalAlpha=.35*run.jumpHeight;ctx.fillStyle="#edffff";ctx.beginPath();ctx.ellipse(p,canvasHeight*.94,canvasWidth*.1,8,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+  }
+
+  function createRun() {
+    const ride=currentRide();
+    Object.assign(run,{
+      distance:0,score:0,shells:0,playerX:0,playerVelocity:0,speed:profile.mode==="hard"?31:24,
+      jumpTimer:0,jumpDuration:0,jumpHeight:0,airSeconds:0,damage:{left:false,right:false},
+      objects:[],spawnCursor:150,powerTimers:{shield:0,magnet:0,double:0,freeze:0},
+      ride,mode:profile.mode,active:true,hitCooldown:0,particles:[],lastMilestone:0
+    });
+    spawnAhead();
+  }
+  function addObject(type,x,world,extra={}) { run.objects.push({type,x,world,checked:false,...extra}); }
+  function spawnAhead() {
+    const max=run.distance+1160;
+    while(run.spawnCursor<max){
+      const z=run.spawnCursor;
+      const lanes=[-.82,0,.82];
+      const shuffled=lanes.slice().sort(()=>Math.random()-.5);
+      const hard=run.mode==="hard";
+      const blockCount=Math.random()<(hard?.62:.4)?2:1;
+      const blocked=shuffled.slice(0,blockCount);
+      const hazardTypes=["rock","log","buoy","reeds","dock","ice","waterfall","gap"];
+      blocked.forEach((lane,index)=>addObject(choose(hazardTypes),lane,z+index*2,{jumpable:Math.random()>.2}));
+      const safe=lanes.filter(l=>!blocked.some(b=>Math.abs(b-l)<.1));
+      const shellLane=choose(safe.length?safe:lanes);
+      const shellCount=2+Math.floor(Math.random()*3);
+      for(let i=0;i<shellCount;i++)addObject("shell",shellLane,z+24+i*13);
+      if(Math.random()<(hard?.035:.085)){
+        const powers=["shield","magnet","double","wrench","freeze"];
+        addObject("power",choose(safe.length?safe:lanes),z+43,{power:choose(powers)});
+      }
+      if(Math.random()<.095)addObject("turtle",choose(lanes),z+54);
+      if(Math.random()<.045)addObject("bubble",choose(lanes),z+68);
+      if(Math.random()<.10){const lane=choose(lanes);addObject("dolphin",lane,z+36,{moving:true,baseX:lane,phase:random(0,Math.PI*2)});}
+      // Light scenery adds a sense of a changing river without blocking the route.
+      if(Math.random()<.28)addObject("reeds",Math.random()<.5?-1.1:1.1,z+13,{decor:true});
+      run.spawnCursor+=random(hard?46:54,hard?76:88);
+    }
+  }
+  function updateDamageUI() {
+    const parts=$$("#damageMeter i");
+    parts[0].classList.toggle("damaged",!!run.damage.left);
+    parts[1].classList.toggle("damaged",!!run.damage.right);
+  }
+  function updatePowerUI() {
+    const names={shield:"SHIELD",magnet:"MAGNET",double:"×2 SCORE",freeze:"SLOW WATER"};
+    const markup=Object.entries(run.powerTimers||{}).filter(([name,time])=>name!=="wrench"&&time>0).map(([name,time])=>`<span class="power-chip">${names[name]} · ${Math.ceil(time)}s</span>`).join("");
+    $("#powerupStrip").innerHTML=mar
