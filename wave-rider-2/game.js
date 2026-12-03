@@ -360,3 +360,179 @@
       }
     }
   }
+  function disposeWorldItem(item){
+    scene.remove(item.mesh);
+    item.mesh.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>m.dispose());else node.material.dispose();}});
+  }
+  function clearRunObjects(){
+    worldObjects.forEach(disposeWorldItem);worldObjects=[];
+    particles.forEach(p=>scene.remove(p.mesh));particles=[];
+  }
+  const biomes=[
+    {name:"PALM COVE",fog:"#9bd2d9",water:"#16a8b4",ground:"#548d74"},
+    {name:"EMERALD GORGE",fog:"#8fcbd2",water:"#168c9d",ground:"#477b67"},
+    {name:"FALLEN CITY",fog:"#abcfd4",water:"#288c9b",ground:"#827e70"},
+    {name:"FROZEN SEA",fog:"#c1dfe6",water:"#4c9db5",ground:"#a4b7b5"},
+    {name:"WATERFALL PASS",fog:"#9dd6dc",water:"#23a7c0",ground:"#4d8b83"}
+  ];
+  let biomeIndex=-1;
+  function changeBiome(index){
+    biomeIndex=index%biomes.length;const b=biomes[biomeIndex];
+    scene.fog.color.set(b.fog);scene.background.set(b.fog);
+    if(waterUniforms&&waterUniforms.uTint)waterUniforms.uTint.value.set(b.water);
+    notify(b.name);
+  }
+  function startRide(){
+    clearRunObjects();
+    distance=0;score=0;runStarfish=0;spawnDistance=100;playerX=0;playerVel=0;jumpTime=0;jumpHeight=0;
+    sideDamage={left:false,right:false};powers={shield:0,magnet:0,double:0,freeze:0};
+    runMode=profile.mode;speed=runMode==="hard"?32:23;biomeIndex=-1;landscapeCount=0;
+    checkMissions();state="play";ui.menu.hidden=true;ui.pause.hidden=true;ui.end.hidden=true;ui.hud.hidden=false;
+    ui.touch.hidden=!matchMedia("(pointer:coarse)").matches;
+    updateBoardAppearance();board.position.set(0,.52,1.2);board.rotation.set(0,0,0);
+    camera.position.set(0,5.2,10.5);camera.lookAt(0,.1,-48);
+    changeBiome(0);spawnAhead();updateHUD(true);lastTime=performance.now();sound(340,.14);
+  }
+  function pauseRide(){
+    if(state!=="play")return;state="paused";ui.pause.hidden=false;ui.touch.hidden=true;
+    keys.left=keys.right=keys.jump=false;
+  }
+  function resumeRide(){
+    if(state!=="paused")return;state="play";ui.pause.hidden=true;
+    ui.touch.hidden=!matchMedia("(pointer:coarse)").matches;lastTime=performance.now();
+  }
+  function endRun(reason){
+    if(state!=="play")return;state="ended";ui.hud.hidden=true;ui.touch.hidden=true;ui.pause.hidden=true;
+    const finalDistance=Math.floor(distance),finalScore=Math.floor(score),best=finalDistance>profile.best;
+    profile.best=Math.max(profile.best,finalDistance);
+    profile.stats.runs++;profile.stats.longest=Math.max(profile.stats.longest,finalDistance);
+    profile.runs.push({date:new Date().toISOString(),distance:finalDistance,score:finalScore,ride:activeRide.name,mode:runMode});
+    profile.runs=profile.runs.slice(-100);checkAchievements();save();updateProfileUI();
+    $("#endKicker").textContent=best?"NEW PERSONAL BEST":"RIDE COMPLETE";
+    $("#endTitle").textContent=reason==="direct"?"WIPEOUT":reason==="broken"?"BOARD BROKE":"RUN OVER";
+    $("#endMessage").textContent=reason==="direct"?"A head-on hit ended the ride. Find a clearer line next time.":reason==="broken"?"That rail was already damaged. The second hit finished the board.":"The water caught you. Take another run.";
+    $("#endDistance").textContent=finalDistance.toLocaleString()+"m";
+    $("#endScore").textContent=finalScore.toLocaleString();
+    $("#endShells").textContent=runStarfish.toLocaleString();
+    $("#newBest").hidden=!best;ui.end.hidden=false;sound(120,.22);
+  }
+  function requestJump(){
+    if(state!=="play"||jumpTime>0)return;
+    jumpTime=1.05;profile.stats.air+=0;updateMission("air",0);sound(490,.1);
+  }
+  function applyPower(type){
+    if(type==="wrench"){
+      if(sideDamage.left||sideDamage.right){sideDamage.left=false;sideDamage.right=false;notify("Wrench · board repaired");}
+      else{powers.shield=15;notify("Wrench · spare shield");}
+      updateDamageUI();
+    }else{
+      powers[type]=15;
+      const names={shield:"Shield",magnet:"Starfish magnet",double:"Double score",freeze:"Slow current"};
+      notify(names[type]+" · 15 seconds");
+    }
+    sound(620,.14);
+  }
+  function updateRun(dt){
+    if(state!=="play")return;
+    const steer=(keys.right?1:0)-(keys.left?1:0);
+    const handle=.88+activeRide.turn*.10;
+    playerVel+=(steer*handle*7.6-playerVel*3.35)*dt;
+    playerX=THREE.MathUtils.clamp(playerX+playerVel*dt,-10.5,10.5);
+    const freeze=powers.freeze>0?.73:1;
+    const base=runMode==="hard"?32:23;
+    speed=Math.min(runMode==="hard"?67:57,base+distance*.009)*freeze*(1+(activeRide.speed-3)*.028);
+    const travel=speed*dt;distance+=travel;score+=travel*10*(powers.double>0?2:1);
+    if(jumpTime>0){
+      jumpTime=Math.max(0,jumpTime-dt);
+      const t=1-jumpTime/1.05;jumpHeight=Math.sin(t*Math.PI);
+      profile.stats.air+=travel;updateMission("air",travel);
+    }else jumpHeight=0;
+    Object.keys(powers).forEach(k=>{if(powers[k]>0)powers[k]=Math.max(0,powers[k]-dt);});
+    waterUniforms.uTime.value+=dt;
+    // The river environment flows past the stationary camera to create forward travel.
+    decor.forEach(d=>{
+      d.mesh.position.z+=travel;
+      if(d.mesh.position.z>23)d.mesh.position.z-=285;
+    });
+    worldObjects.forEach(item=>{
+      item.mesh.position.z+=travel;
+      if(item.sway)item.mesh.position.x=item.x+Math.sin(clock*2+item.phase)*1.05;
+      if(item.kind==="star"||item.kind==="power"||item.kind==="bubble")item.mesh.rotation.y+=dt*1.6;
+      if(item.kind==="turtle"||item.kind==="dolphin")item.mesh.position.y=.12+Math.sin(clock*3+item.x)*.14;
+    });
+    particles.forEach(p=>{p.life-=dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=5*dt;p.mesh.scale.setScalar(Math.max(.01,p.life));p.mesh.material.opacity=Math.max(0,p.life);});
+    for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0){scene.remove(particles[i].mesh);particles[i].mesh.geometry.dispose();particles[i].mesh.material.dispose();particles.splice(i,1);}
+    collide();
+    for(let i=worldObjects.length-1;i>=0;i--){const item=worldObjects[i];if(item.checked||item.mesh.position.z>18){disposeWorldItem(item);worldObjects.splice(i,1);}}
+    spawnAhead();
+    const biome=Math.floor(distance/950)%biomes.length;
+    if(biome!==biomeIndex)changeBiome(biome);
+    board.position.x=playerX;board.position.y=.52+jumpHeight*2.65+Math.sin(clock*7)*.045;
+    board.rotation.z=THREE.MathUtils.lerp(board.rotation.z,-playerVel*.025,.12);
+    board.rotation.x=THREE.MathUtils.lerp(board.rotation.x,-jumpHeight*.055,.09);
+    camera.position.x=THREE.MathUtils.lerp(camera.position.x,playerX*.16,.07);
+    camera.position.y=5.2+jumpHeight*.12;
+    camera.lookAt(camera.position.x*.22,.05,-48);
+    camera.rotation.z=-playerVel*.0018;
+    if(distance-lastAutoSave>30){lastAutoSave=distance;profile.stats.distance+=30;save();}
+    updateHUD();
+  }
+  function idleScene(dt){
+    waterUniforms.uTime.value+=dt*.75;
+    decor.forEach(d=>{d.mesh.position.z+=dt*1.8;if(d.mesh.position.z>24)d.mesh.position.z-=285;});
+    board.position.y=.52+Math.sin(clock*1.1)*.06;
+    board.rotation.z=Math.sin(clock*.65)*.018;
+  }
+  function animate(now){
+    requestAnimationFrame(animate);
+    const dt=Math.min(.04,Math.max(0,(now-lastTime)/1000||0));lastTime=now;clock+=dt;
+    if(state==="play")updateRun(dt);else idleScene(dt);
+    if(renderer&&scene&&camera)renderer.render(scene,camera);
+  }
+
+  function renderGarage(){
+    const html=rides.map(r=>{
+      const unlocked=profile.unlocked.includes(r.id),selected=profile.selected===r.id,afford=profile.starfish>=r.cost;
+      const action=selected?"EQUIPPED":unlocked?"EQUIP":"UNLOCK · "+r.cost.toLocaleString()+" ✦";
+      const bars=v=>'<span class="bars">'+[1,2,3,4,5].map(n=>'<i class="'+(n<=v?"on":"")+'"></i>').join("")+'</span>';
+      return '<article class="ride-card '+(selected?"selected":"")+'"><div class="ride-art"><span style="--paint:'+r.color+'"></span></div><span class="ride-type">'+r.type+'</span><h3>'+esc(r.name)+'</h3><div class="ride-stats"><div><small>SPEED</small>'+bars(r.speed)+'</div><div><small>TURN</small>'+bars(r.turn)+'</div><div><small>GRIP</small>'+bars(r.grip)+'</div></div><button class="ride-action" data-ride="'+r.id+'" '+(!unlocked&&!afford?"disabled":"")+'>'+action+'</button></article>';
+    }).join("");
+    return '<p class="section-intro">Start with the Wooden Surfer. Collect starfish during runs to unlock the rest of the fleet.</p><div class="ride-grid">'+html+'</div>';
+  }
+  function renderMissions(){
+    const mission=profile.missions.map(m=>'<article class="mission"><div><h3>'+esc(m.title)+'</h3><p>'+esc(m.detail)+' · '+Math.floor(m.progress)+' / '+m.target+'</p><div class="mission-progress"><i style="width:'+Math.min(100,m.progress/m.target*100)+'%"></i></div></div><span class="reward">'+(m.done?"DONE":"+"+m.reward+" ✦")+'</span></article>').join("");
+    const badges=achievements.map(a=>{const unlocked=profile.achievements.includes(a[0]);return '<article class="achievement '+(unlocked?"":"locked")+'"><span>'+(unlocked?"✦":"◇")+'</span><div><h3>'+esc(a[1])+'</h3><p>'+esc(a[2])+'</p></div><span class="achievement-status">'+(unlocked?"UNLOCKED":"+"+a[3]+" ✦")+'</span></article>';}).join("");
+    return '<p class="section-intro">Daily challenges refresh each day. Finish them to earn more starfish. Achievements reward longer-term milestones.</p><div class="mission-list">'+mission+'</div><h3 class="subhead">ACHIEVEMENTS</h3><div class="achievement-list">'+badges+'</div>';
+  }
+  function startWeek(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);x.setHours(0,0,0,0);return x;}
+  function renderLeaderboard(){
+    const modes=[["day","TODAY"],["week","WEEK"],["month","MONTH"],["all","ALL TIME"]];
+    const tabs=modes.map(([id,name])=>'<button class="'+(selectedRecord===id?"active":"")+'" data-period="'+id+'">'+name+'</button>').join("");
+    const now=new Date();let since=0;if(selectedRecord==="day")since=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();if(selectedRecord==="week")since=startWeek(now).getTime();if(selectedRecord==="month")since=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+    const entries=profile.runs.filter(r=>new Date(r.date).getTime()>=since).sort((a,b)=>b.score-a.score).slice(0,10);
+    const rows=entries.map((r,i)=>'<tr><td>'+String(i+1).padStart(2,"0")+'</td><td>'+new Date(r.date).toLocaleDateString(undefined,{month:"short",day:"numeric"})+'</td><td>'+r.ride+'</td><td>'+r.distance.toLocaleString()+'m</td><td>'+r.score.toLocaleString()+'</td></tr>').join("");
+    return '<p class="section-intro">Local records saved on this browser. Online global rankings need an account service, which this prototype does not connect to.</p><div class="tabs">'+tabs+'</div>'+(entries.length?'<table class="records"><thead><tr><th>#</th><th>DATE</th><th>RIDE</th><th>DISTANCE</th><th>SCORE</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">No runs recorded in this period yet.<br>Get out on the water and set a score.</div>');
+  }
+  function renderSettings(){
+    return '<div class="settings"><div class="setting"><div><strong>Sound effects</strong><small>Pickup and collision sounds generated in the browser</small></div><button data-setting="sound">'+(profile.sound?"ON":"OFF")+'</button></div><div class="setting"><div><strong>Export save</strong><small>Download a backup of your rides, shells and records</small></div><button data-setting="export">EXPORT</button></div><div class="setting"><div><strong>Import save</strong><small>Restore a Wave Rider 2 backup from this browser</small></div><button data-setting="import">IMPORT</button></div><div class="setting"><div><strong>Reset progress</strong><small>Clear local game progress. This cannot be undone.</small></div><button class="danger" data-setting="reset">RESET</button></div></div><p class="small-note">This playtest stores progress locally on this device. It does not connect to your original Wave Rider player ID or sync between devices.</p>';
+  }
+  const pageMeta={garage:["YOUR FLEET","GARAGE"],missions:["TODAY ON THE WATER","MISSIONS"],leaderboard:["YOUR BEST RUNS","LEADERBOARD"],settings:["GAME OPTIONS","SETTINGS"]};
+  function showPage(which){
+    page=which;ui.home.hidden=which!=="home";ui.inside.hidden=which==="home";
+    if(which==="home"){ui.menu.hidden=false;return;}
+    checkMissions();$("#pageKicker").textContent=pageMeta[which][0];$("#pageTitle").textContent=pageMeta[which][1];
+    const markup=which==="garage"?renderGarage():which==="missions"?renderMissions():which==="leaderboard"?renderLeaderboard():renderSettings();
+    ui.pageContent.innerHTML=markup;updateProfileUI();
+  }
+  function exportSave(){
+    const blob=new Blob([JSON.stringify({version:2,profile},null,2)],{type:"application/json"});
+    const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download="wave-rider-2-save.json";link.click();URL.revokeObjectURL(url);notify("Save exported");
+  }
+  function importSave(){
+    const input=document.createElement("input");input.type="file";input.accept=".json,application/json";
+    input.addEventListener("change",()=>{const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const raw=JSON.parse(String(reader.result));const p=raw.profile||raw;if(!Array.isArray(p.unlocked)||typeof p.starfish!=="number")throw new Error("bad save");localStorage.setItem(SAVE_KEY,JSON.stringify(p));profile=loadSave();checkMissions();updateProfileUI();updateBoardAppearance();showPage("garage");notify("Save restored");}catch(e){notify("That save file could not be read");}};reader.readAsText(file);});input.click();
+  }
+  function resetSave(){
+    if(!confirm("Reset Wave Rider 2 progress on this browser? This cannot be undone."))return;
+    localStorage.removeItem(SAVE_KEY);profile=structuredClone(defaults);checkMissions();updateProfileUI();updateBoardAppearance();showPage("home");notify("Progress reset");
+  }
