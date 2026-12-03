@@ -404,3 +404,210 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     });
     saveProfile();
   }
+
+  function updateMenuStats(){
+    $("#bestDistance").innerHTML=`${Math.floor(profile.best).toLocaleString()} <span>m</span>`;
+    $("#bankedShells").textContent=profile.shells.toLocaleString();
+    $("#rideCount").innerHTML=`${profile.unlocked.length}<span>/14</span>`;
+    $("#subShells").textContent=profile.shells.toLocaleString();
+    $("#soundToggle").textContent=profile.sound?"♪":"×";
+    $$("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===profile.mode));
+  }
+  function switchScreen(name){
+    homeScreen.hidden=name!=="home";
+    subScreen.hidden=name==="home";
+    if(name==="home"){updateMenuStats();return;}
+    checkMissions();
+    const labels={garage:["YOUR FLEET","GARAGE"],missions:["TODAY ON THE WATER","MISSIONS"],records:["YOUR BEST RUNS","RECORDS"],settings:["MAKE IT YOURS","SETTINGS"]};
+    $("#subEyebrow").textContent=labels[name][0];$("#subTitle").textContent=labels[name][1];
+    renderSubScreen(name);
+  }
+  function bars(n){
+    return `<span class="stat-bars">${[1,2,3,4,5].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
+  }
+  function renderGarage(){
+    return `<p class="section-intro">Unlock new boards and jet skis with shells collected on the river. Each ride has its own speed, handling and durability.</p><div class="ride-grid">${rides.map(r=>{
+      const owned=profile.unlocked.includes(r.id),selected=profile.selected===r.id,afford=profile.shells>=r.cost;
+      return `<article class="ride-card ${selected?"selected":""}">
+        <div class="ride-top"><span class="ride-swatch ${r.type==="JET SKI"?"jet":""}" style="--ride:#${r.color.toString(16)}"></span><span class="ride-tag">${r.type}</span></div>
+        <h3>${r.name}</h3><p>${r.description}</p>
+        <div class="ride-stats"><div class="ride-stat"><small>SPEED</small>${bars(r.speed)}</div><div class="ride-stat"><small>TURN</small>${bars(r.handling)}</div><div class="ride-stat"><small>GRIP</small>${bars(r.durability)}</div></div>
+        <button class="ride-action" data-ride="${r.id}" ${!owned&&!afford?"disabled":""}>${selected?"CURRENT RIDE":owned?"SELECT RIDE":`UNLOCK · ${r.cost.toLocaleString()} ✦`}</button>
+      </article>`;
+    }).join("")}</div>`;
+  }
+  function renderMissions(){
+    const missions=profile.missions.map(m=>`<article class="mission-row"><div><h3>${m.title}</h3><p>${m.detail} · ${Math.floor(m.progress)} / ${m.target}</p><div class="mission-track"><i style="width:${Math.min(100,m.progress/m.target*100)}%"></i></div></div><div class="mission-reward">${m.done?"COMPLETE":`+${m.reward} ✦`}</div></article>`).join("");
+    const badges=achievements.map(a=>{
+      const owned=profile.achievements.includes(a.id);
+      return `<article class="achievement-row ${owned?"unlocked":""}"><span class="achievement-icon">${owned?"✦":"◇"}</span><div><h3>${a.name}</h3><p>${a.detail}</p></div><span class="achievement-status">${owned?"EARNED":`+${a.reward} ✦`}</span></article>`;
+    }).join("");
+    return `<p class="section-intro">Daily challenges refresh each day. Completing them adds shells to your garage balance.</p><div class="mission-list">${missions}</div><div class="sub-section-title">ACHIEVEMENTS</div><div class="achievement-list">${badges}</div>`;
+  }
+  let recordPeriod="all";
+  function recordRuns(){
+    const current=new Date();let start=0;
+    if(recordPeriod==="day")start=new Date(current.getFullYear(),current.getMonth(),current.getDate()).getTime();
+    if(recordPeriod==="week"){const d=new Date(current);d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);start=d.getTime();}
+    if(recordPeriod==="month")start=new Date(current.getFullYear(),current.getMonth(),1).getTime();
+    return profile.runs.filter(r=>new Date(r.date).getTime()>=start).sort((a,b)=>b.score-a.score).slice(0,10);
+  }
+  function renderRecords(){
+    const tabs=[["day","TODAY"],["week","THIS WEEK"],["month","THIS MONTH"],["all","ALL TIME"]].map(([id,label])=>`<button class="record-tab ${recordPeriod===id?"active":""}" data-period="${id}">${label}</button>`).join("");
+    const runs=recordRuns();
+    const rows=runs.map((r,i)=>`<tr><td>${String(i+1).padStart(2,"0")}</td><td>${new Date(r.date).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</td><td>${r.distance.toLocaleString()}m</td><td>${r.score.toLocaleString()}</td></tr>`).join("");
+    return `<p class="section-intro">Your best local runs. These records are saved on this device; this prototype does not connect to the original game's global leaderboard.</p><div class="record-tabs">${tabs}</div>${runs.length?`<table class="record-table"><thead><tr><th>#</th><th>DATE</th><th>DISTANCE</th><th>SCORE</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty-records">No runs in this period yet.<br>Get out on the water and set a record.</div>`}<p class="sub-note">Personal best: ${Math.floor(profile.best).toLocaleString()}m · ${profile.stats.runs} completed runs</p>`;
+  }
+  function renderSettings(){
+    return `<div class="settings-list">
+      <div class="setting-row"><div><strong>Sound effects</strong><small>Short pickup and bump sounds</small></div><button class="ride-action" data-setting="sound">${profile.sound?"ON":"OFF"}</button></div>
+      <div class="setting-row"><div><strong>Visual quality</strong><small>Lower quality can help on older laptops</small></div><select class="setting-select" data-setting="quality"><option value="high" ${profile.quality==="high"?"selected":""}>High</option><option value="low" ${profile.quality==="low"?"selected":""}>Low</option></select></div>
+      <div class="setting-row"><div><strong>Difficulty</strong><small>Hard begins faster and has fewer power-ups</small></div><select class="setting-select" data-setting="mode"><option value="normal" ${profile.mode==="normal"?"selected":""}>Normal</option><option value="hard" ${profile.mode==="hard"?"selected":""}>Hard</option></select></div>
+      <div class="setting-row"><div><strong>Save data</strong><small>Back up or restore your local progress</small></div><div class="setting-buttons"><button class="ride-action" data-save="export">EXPORT</button><button class="ride-action" data-save="import">IMPORT</button></div></div>
+      <div class="setting-row"><div><strong>Reset progress</strong><small>Remove shells, rides, achievements and records</small></div><button class="danger-button" data-save="reset">RESET</button></div>
+    </div><p class="sub-note">Progress is stored locally in this browser. It does not sign in to, or sync with, your original Wave Rider account.</p>`;
+  }
+  function renderSubScreen(name){
+    subContent.innerHTML=name==="garage"?renderGarage():name==="missions"?renderMissions():name==="records"?renderRecords():renderSettings();
+    updateMenuStats();
+  }
+  function updateHUD(force=false){
+    const now=performance.now();if(!force&&now-game.lastHud<75)return;game.lastHud=now;
+    $("#distance").innerHTML=`${Math.floor(game.distance).toLocaleString()}<span>m</span>`;
+    $("#score").textContent=Math.floor(game.score).toLocaleString();
+    $("#runShells").textContent=game.shells;
+    updateHealth();
+    const labels={shield:"SHIELD",magnet:"MAGNET",double:"×2 SCORE",freeze:"SLOW WATER"};
+    $("#powerups").innerHTML=Object.entries(game.powers).filter(([,n])=>n>0).map(([k,n])=>`<span class="power-chip">${labels[k]} · ${Math.ceil(n)}s</span>`).join("");
+  }
+  function collectShell(){
+    game.shells++;game.score+=25*(game.powers.double>0?2:1);profile.shells++;profile.stats.shells++;
+    missionProgress("shells",1);tone(680+(game.shells%4)*65,.06,"sine");saveProfile();
+  }
+  function activatePower(type){
+    if(type==="wrench"){
+      if(game.damage.left)game.damage.left=false;
+      if(game.damage.right)game.damage.right=false;
+      toast("Board repaired");tone(540,.15,"triangle");updateHealth();return;
+    }
+    game.powers[type]=15;
+    const labels={shield:"Shield active",magnet:"Shell magnet active",double:"Double score active",freeze:"Current slowed"};
+    toast(labels[type]+" · 15 seconds");tone(610,.12,"triangle");
+  }
+  function launchAir(seconds=1.05,source="jump"){
+    game.jumpDuration=seconds;game.jumpTime=seconds;game.jumpHeight=0;
+    if(source==="turtle"){profile.stats.turtles++;toast("Turtle boost!");}
+    else if(source==="bubble")toast("Bubble lift!");
+    else toast("Nice jump!");
+    tone(470,.12,"sine");
+  }
+  function collideHazard(item,dx){
+    if(game.powers.shield>0){game.powers.shield=0;toast("Shield absorbed the hit");tone(300,.12,"triangle");return;}
+    if(Math.abs(dx)<1.2){endRun("direct");return;}
+    const side=dx<0?"left":"right";
+    if(game.damage[side]){endRun("broken");return;}
+    game.damage[side]=true;toast((side==="left"?"Left":"Right")+" side damaged · find a wrench");tone(130,.18,"sawtooth");updateHealth();
+  }
+  function processCollisions(){
+    for(const item of hazards){
+      if(item.checked)continue;
+      const z=item.group.position.z;
+      if(z<BOARD_Z-1.35||z>BOARD_Z+1.35)continue;
+      const dx=item.lane-game.playerX;
+      if(item.type==="shell"){
+        const range=game.powers.magnet>0?4.1:1.65;
+        if(Math.abs(dx)<range){item.checked=true;collectShell();}
+        continue;
+      }
+      if(item.type==="power"){
+        if(Math.abs(dx)<1.7){item.checked=true;activatePower(item.extra.power);}
+        continue;
+      }
+      if(item.type==="turtle"||item.type==="bubble"){
+        if(Math.abs(dx)<1.9&&game.jumpHeight<2.5){item.checked=true;launchAir(item.type==="turtle"?1.5:1.8,item.type);}
+        continue;
+      }
+      if(Math.abs(dx)<2.15){
+        item.checked=true;
+        if(game.jumpHeight>2.2)continue;
+        collideHazard(item,dx);
+        if(game.state!=="play")return;
+      }
+    }
+    const kept=[];
+    for(const item of hazards){
+      if(item.checked||item.group.position.z>16){scene.remove(item.group);disposeGroup(item.group);}
+      else kept.push(item);
+    }
+    hazards=kept;
+  }
+  function disposeGroup(group){
+    group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
+  }
+  function updateRun(dt){
+    if(game.state!=="play")return;
+    const ride=currentRide();
+    const base=game.runMode==="hard"?34:26;
+    const target=Math.min(game.runMode==="hard"?71:62,base+game.distance*.0065)*(1+(ride.speed-3)*.032);
+    const slowdown=game.powers.freeze>0 ? .75 : 1;
+    game.speed+=(target*slowdown-game.speed)*Math.min(1,dt*.65);
+    const steer=(input.right?1:0)-(input.left?1:0);
+    game.velocityX+=(steer*(4.9+ride.handling*.55)-game.velocityX*3.4)*dt;
+    game.playerX=clamp(game.playerX+game.velocityX*dt,-9.4,9.4);
+    const travelled=game.speed*dt;
+    game.distance+=travelled;game.score+=travelled*11*(game.powers.double>0?2:1);
+    profile.stats.totalDistance+=travelled;missionProgress("distance",travelled);
+    Object.keys(game.powers).forEach(key=>{if(game.powers[key]>0)game.powers[key]=Math.max(0,game.powers[key]-dt);});
+    if(game.jumpTime>0){
+      game.jumpTime=Math.max(0,game.jumpTime-dt);
+      const t=1-game.jumpTime/game.jumpDuration;
+      game.jumpHeight=Math.sin(t*Math.PI)*7.5;
+      profile.stats.air+=dt;missionProgress("air",dt);
+    }else game.jumpHeight=0;
+    hazards.forEach(item=>{
+      item.group.position.z+=travelled;
+      if(item.type==="shell"||item.type==="power"||item.type==="bubble")item.group.rotation.y+=dt*1.7;
+      if(item.type==="turtle")item.group.rotation.y=Math.sin(performance.now()*.001)*.08;
+    });
+    if(game.spawnDistance>-game.distance-190){spawnPattern(game.spawnDistance);game.spawnDistance-=rand(45,63);}
+    processCollisions();
+    if(game.distance>0&&Math.floor(game.distance/1200)>Math.floor((game.distance-travelled)/1200)){
+      const areas=["Palm Cove","The Green Gorge","Falling Waters","The Open Reach","Hidden Lagoon"];
+      toast("Entering "+areas[Math.floor(game.distance/1200-1)%areas.length]);
+    }
+    updateBoardVisual();updateHUD();
+  }
+  function cleanRunWorld(){hazards.forEach(i=>{scene.remove(i.group);disposeGroup(i.group);});hazards=[];}
+  function startRun(){
+    checkMissions();cleanRunWorld();
+    game.state="play";game.active=true;game.distance=0;game.score=0;game.shells=0;
+    game.speed=profile.mode==="hard"?34:26;game.playerX=0;game.velocityX=0;
+    game.jumpTime=0;game.jumpDuration=0;game.jumpHeight=0;game.damage={left:false,right:false};
+    game.powers={shield:0,magnet:0,double:0,freeze:0};game.spawnDistance=-35;game.runMode=profile.mode;
+    setRideModel(profile.selected);updateBoardVisual();
+    homeScreen.hidden=true;subScreen.hidden=true;pauseScreen.hidden=true;endScreen.hidden=true;gameHud.hidden=false;
+    touchPad.hidden=!window.matchMedia("(pointer:coarse)").matches;
+    spawnAhead();updateHUD(true);lastTime=performance.now();tone(340,.13,"triangle");
+  }
+  function pauseRun(){
+    if(game.state!=="play")return;
+    game.state="paused";pauseScreen.hidden=false;touchPad.hidden=true;
+    input.left=input.right=input.jump=false;
+  }
+  function resumeRun(){
+    if(game.state!=="paused")return;
+    game.state="play";pauseScreen.hidden=true;touchPad.hidden=!window.matchMedia("(pointer:coarse)").matches;lastTime=performance.now();
+  }
+  function endRun(reason){
+    if(game.state!=="play")return;
+    game.state="end";game.active=false;gameHud.hidden=true;touchPad.hidden=true;pauseScreen.hidden=true;
+    const distance=Math.floor(game.distance),score=Math.floor(game.score),newBest=distance>profile.best;
+    profile.best=Math.max(profile.best,distance);profile.stats.best=Math.max(profile.stats.best,distance);profile.stats.runs++;
+    profile.runs.push({date:new Date().toISOString(),distance,score,mode:game.runMode,ride:currentRide().name});profile.runs=profile.runs.slice(-100);
+    checkAchievements();saveProfile();
+    $("#endEyebrow").textContent=newBest?"NEW PERSONAL BEST":"RIDE COMPLETE";
+    $("#endTitle").textContent=reason==="direct"?"WIPEOUT":reason==="broken"?"BOARD BROKE":"RUN OVER";
+    $("#endMessage").textContent=reason==="direct"?"A direct hit ended the run. Watch the river ahead and choose your line.":reason==="broken"?"The same side took another hit. Find a wrench before that happens.":"Good ride. The next one could go even farther.";
+    $("#endDistance").textContent=distance.toLocaleString()+"m";$("#endScore").textContent=score.toLocaleString();$("#endShells").textContent=game.shells;
+    $("#recordNotice").hidden=!newBest;endScreen.hidden=false;updateMenuStats();tone(120,.28,"triangle");
+  }
