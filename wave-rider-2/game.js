@@ -611,3 +611,136 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     $("#endDistance").textContent=distance.toLocaleString()+"m";$("#endScore").textContent=score.toLocaleString();$("#endShells").textContent=game.shells;
     $("#recordNotice").hidden=!newBest;endScreen.hidden=false;updateMenuStats();tone(120,.28,"triangle");
   }
+
+  function resizeRenderer(){
+    if(!renderer||!camera)return;
+    const quality=profile.quality==="low"?1:Math.min(window.devicePixelRatio||1,1.45);
+    renderer.setPixelRatio(quality);renderer.setSize(window.innerWidth,window.innerHeight,false);
+    camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  }
+  function frame(time){
+    const dt=Math.min(.045,Math.max(0,(time-lastTime)/1000||0));lastTime=time;
+    if(game.state==="play")updateRun(dt);
+    else updateBoardVisual();
+    updateScenery(dt);
+    if(renderer&&scene&&camera)renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+  function exportSave(){
+    const blob=new Blob([JSON.stringify({version:2,profile},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="wave-rider-2-save.json";a.click();URL.revokeObjectURL(url);toast("Save backup exported");
+  }
+  function importSave(){
+    const picker=document.createElement("input");picker.type="file";picker.accept=".json,application/json";
+    picker.addEventListener("change",()=>{
+      const file=picker.files&&picker.files[0];if(!file)return;
+      const reader=new FileReader();reader.onload=()=>{
+        try{
+          const data=JSON.parse(String(reader.result));const raw=data.profile||data;
+          if(!raw||!Array.isArray(raw.unlocked)||typeof raw.shells!=="number"||!Array.isArray(raw.runs))throw new Error("Invalid save");
+          localStorage.setItem(SAVE_KEY,JSON.stringify(raw));profile=loadProfile();checkMissions();setRideModel(profile.selected);updateMenuStats();renderSubScreen("settings");toast("Save restored");
+        }catch(e){toast("That save file could not be read");}
+      };reader.readAsText(file);
+    });picker.click();
+  }
+  function resetSave(){
+    if(!window.confirm("Reset Wave Rider 2 progress on this browser? This cannot be undone."))return;
+    localStorage.removeItem(SAVE_KEY);profile=defaultProfile();checkMissions();setRideModel(profile.selected);updateMenuStats();renderSubScreen("settings");toast("Local progress reset");
+  }
+
+  $("#startButton").addEventListener("click",startRun);
+  $("#backButton").addEventListener("click",()=>switchScreen("home"));
+  $$("[data-screen]").forEach(b=>b.addEventListener("click",()=>switchScreen(b.dataset.screen)));
+  $("#soundToggle").addEventListener("click",()=>{
+    profile.sound=!profile.sound;saveProfile();updateMenuStats();
+    if(profile.sound)tone(610,.08);
+  });
+  $$("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+    profile.mode=b.dataset.mode;saveProfile();updateMenuStats();
+  }));
+  $("#pauseButton").addEventListener("click",pauseRun);
+  $("#resumeButton").addEventListener("click",resumeRun);
+  $("#restartButton").addEventListener("click",startRun);
+  $("#quitButton").addEventListener("click",()=>{game.state="menu";pauseScreen.hidden=true;gameHud.hidden=true;switchScreen("home");});
+  $("#againButton").addEventListener("click",startRun);
+  $("#endMenu").addEventListener("click",()=>{game.state="menu";endScreen.hidden=true;switchScreen("home");});
+  $("#endGarage").addEventListener("click",()=>{game.state="menu";endScreen.hidden=true;switchScreen("garage");});
+
+  subContent.addEventListener("click",event=>{
+    const rideButton=event.target.closest("[data-ride]");
+    if(rideButton){
+      const ride=rides.find(r=>r.id===rideButton.dataset.ride);if(!ride)return;
+      if(profile.unlocked.includes(ride.id)){profile.selected=ride.id;}
+      else if(profile.shells>=ride.cost){profile.shells-=ride.cost;profile.unlocked.push(ride.id);profile.selected=ride.id;toast(ride.name+" unlocked");checkAchievements();}
+      saveProfile();setRideModel(profile.selected);renderSubScreen("garage");updateMenuStats();tone(520,.1);return;
+    }
+    const period=event.target.closest("[data-period]");
+    if(period){recordPeriod=period.dataset.period;renderSubScreen("records");return;}
+    const setting=event.target.closest("[data-setting='sound']");
+    if(setting){profile.sound=!profile.sound;saveProfile();renderSubScreen("settings");updateMenuStats();return;}
+    const save=event.target.closest("[data-save]");
+    if(save){
+      if(save.dataset.save==="export")exportSave();
+      if(save.dataset.save==="import")importSave();
+      if(save.dataset.save==="reset")resetSave();
+    }
+  });
+  subContent.addEventListener("change",event=>{
+    const key=event.target.dataset.setting;
+    if(key==="quality"){
+      profile.quality=event.target.value;saveProfile();resizeRenderer();toast("Visual quality updated");
+    }
+    if(key==="mode"){
+      profile.mode=event.target.value;saveProfile();updateMenuStats();
+    }
+  });
+
+  function keyDown(event){
+    const key=event.key.toLowerCase();
+    if(["arrowleft","arrowright","arrowup"," "].includes(key))event.preventDefault();
+    if(key==="escape"){
+      if(game.state==="play")pauseRun();
+      else if(game.state==="paused")resumeRun();
+      else if(!subScreen.hidden)switchScreen("home");
+      return;
+    }
+    if(game.state!=="play")return;
+    if(key==="a"||key==="arrowleft")input.left=true;
+    if(key==="d"||key==="arrowright")input.right=true;
+    if((key==="w"||key==="arrowup"||key===" ")&&!input.jump){
+      input.jump=true;launchAir(.85,"jump");
+    }
+  }
+  function keyUp(event){
+    const key=event.key.toLowerCase();
+    if(key==="a"||key==="arrowleft")input.left=false;
+    if(key==="d"||key==="arrowright")input.right=false;
+    if(key==="w"||key==="arrowup"||key===" ")input.jump=false;
+  }
+  window.addEventListener("keydown",keyDown);
+  window.addEventListener("keyup",keyUp);
+  window.addEventListener("blur",()=>{input.left=input.right=input.jump=false;if(game.state==="play")pauseRun();});
+  $$("[data-touch]").forEach(button=>{
+    const key=button.dataset.touch;
+    const down=event=>{
+      event.preventDefault();
+      if(key==="left")input.left=true;
+      if(key==="right")input.right=true;
+      if(key==="jump"&&!input.jump){input.jump=true;launchAir(.85,"jump");}
+    };
+    const up=event=>{
+      event.preventDefault();
+      if(key==="left")input.left=false;
+      if(key==="right")input.right=false;
+      if(key==="jump")input.jump=false;
+    };
+    button.addEventListener("pointerdown",down);
+    button.addEventListener("pointerup",up);
+    button.addEventListener("pointercancel",up);
+    button.addEventListener("pointerleave",up);
+  });
+
+  checkMissions();
+  updateMenuStats();
+  init3D();
+})();
