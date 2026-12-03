@@ -20,7 +20,6 @@
     {id:"hotrod",name:"Hotrod Surfer",type:"SURFBOARD",cost:2500,color:"#dc4d48",speed:5,turn:4,grip:2},
     {id:"poseidon",name:"Poseidon Surfer",type:"SURFBOARD",cost:2500,color:"#3978b9",speed:4,turn:4,grip:5},
     {id:"ray",name:"Ray Surfer",type:"SURFBOARD",cost:2500,color:"#e5d8f3",speed:5,turn:5,grip:3},
-    {id:"steam",name:"Steam Surfer",type:"SURFBOARD",cost:2500,color:"#a7a49b",speed:4,turn:3,grip:5}
   ];
   const achievements = [
     ["newbie","Wave Rider's Newbie","Play 2 rides",20,p=>p.stats.runs>=2],
@@ -51,7 +50,7 @@
   let THREE=null,scene,camera,renderer,water,board,boardTop,boardBody,boardColorMat,waterUniforms;
   let worldObjects=[],decor=[],particles=[];
   let state="menu",page="home",lastTime=0,toastTimer=0,toastTimeout;
-  let distance=0,score=0,runStarfish=0,spawnDistance=165,playerX=0,playerVel=0,jumpTime=0,jumpHeight=0;
+  let distance=0,score=0,runStarfish=0,spawnDistance=165,playerX=0,playerVel=0,jumpTime=0,jumpDuration=1.05,jumpHeight=0;
   let sideDamage={left:false,right:false},powers={shield:0,magnet:0,double:0,freeze:0};
   let speed=25,runMode="normal",activeRide=rides[0],selectedRecord="all";
   const keys={left:false,right:false,jump:false};
@@ -80,7 +79,7 @@
   function updateProfileUI(){
     $("#best").innerHTML=Math.floor(profile.best).toLocaleString()+" <small>m</small>";
     $("#banked").textContent=profile.starfish.toLocaleString();
-    $("#rideCount").innerHTML=profile.unlocked.length+" <small>/ 15</small>";
+    $("#rideCount").innerHTML=profile.unlocked.length+" <small>/ 14</small>";
     $("#wallet").textContent=profile.starfish.toLocaleString();
     $("#soundToggle").textContent=profile.sound?"♫":"×";
   }
@@ -374,7 +373,7 @@
     item.checked=true;burstAt(item,"#aefaf2");sound(600,.14);updateDamageUI();
   }
   function boostFrom(type,item){
-    jumpTime=1.5;jumpHeight=.03;item.checked=true;
+    jumpDuration=1.5;jumpTime=jumpDuration;jumpHeight=.03;item.checked=true;
     if(type==="turtle"){profile.stats.turtles++;updateMission("turtles",1);}
     notify(type==="turtle"?"Turtle launch!":"Bubble boost!");sound(460,.2);burstAt(item,"#d9ffff");save();
   }
@@ -435,7 +434,7 @@
   }
   function startRide(){
     clearRunObjects();
-    distance=0;score=0;runStarfish=0;spawnDistance=165;playerX=0;playerVel=0;jumpTime=0;jumpHeight=0;
+    distance=0;score=0;runStarfish=0;spawnDistance=165;playerX=0;playerVel=0;jumpTime=0;jumpDuration=1.05;jumpHeight=0;
     sideDamage={left:false,right:false};powers={shield:0,magnet:0,double:0,freeze:0};
     runMode=profile.mode;speed=runMode==="hard"?32:23;biomeIndex=-1;landscapeCount=0;
     checkMissions();state="play";ui.menu.hidden=true;ui.pause.hidden=true;ui.end.hidden=true;ui.hud.hidden=false;
@@ -469,7 +468,7 @@
   }
   function requestJump(){
     if(state!=="play"||jumpTime>0)return;
-    jumpTime=1.05;profile.stats.air+=0;updateMission("air",0);sound(490,.1);
+    jumpDuration=1.05;jumpTime=jumpDuration;profile.stats.air+=0;updateMission("air",0);sound(490,.1);
   }
   function applyPower(type){
     if(type==="wrench"){
@@ -495,7 +494,7 @@
     const travel=speed*dt;distance+=travel;profile.stats.distance+=travel;score+=travel*10*(powers.double>0?2:1);updateMission("distance",travel);
     if(jumpTime>0){
       jumpTime=Math.max(0,jumpTime-dt);
-      const t=1-jumpTime/1.05;jumpHeight=Math.sin(t*Math.PI);
+      const t=1-jumpTime/jumpDuration;jumpHeight=Math.sin(Math.max(0,Math.min(1,t))*Math.PI);
       profile.stats.air+=travel;updateMission("air",travel);
     }else jumpHeight=0;
     Object.keys(powers).forEach(k=>{if(powers[k]>0)powers[k]=Math.max(0,powers[k]-dt);});
