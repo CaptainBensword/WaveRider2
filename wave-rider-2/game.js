@@ -198,8 +198,7 @@
         <div class="ride-top"><span class="ride-swatch ${ride.type==="JET SKI"?"jet":""}" style="--ride-color:${ride.color}"></span><span class="ride-tag">${ride.type}</span></div>
         <h3>${escapeHTML(ride.name)}</h3><p>${escapeHTML(ride.note)}</p>
         <div class="ride-stats"><div class="ride-stat"><small>SPEED</small>${statBars(ride.speed)}</div><div class="ride-stat"><small>TURN</small>${statBars(ride.handling)}</div><div class="ride-stat"><small>GRIP</small>${statBars(ride.stability)}</div></div>
-        <button class="ride-action" type="button" data-ride-action="${unlocked?"select":"buy"}" data-ride-id="${ride.id}" ${(!unlocked&&!canBuy)?"disabled":""}>${action}<
-/button>
+        <button class="ride-action" type="button" data-ride-action="${unlocked?"select":"buy"}" data-ride-id="${ride.id}" ${(!unlocked&&!canBuy)?"disabled":""}>${action}</button>
       </article>`;
     }).join("");
     return `<p class="section-intro">Fourteen rides, each with its own balance of speed, turning and stability. Unlock a new ride with shells collected on the water.</p><div class="ride-grid">${html}</div>`;
@@ -674,7 +673,6 @@
     if(key==="a"||key==="arrowleft")input.left=true;
     if(key==="d"||key==="arrowright")input.right=true;
     if(key==="w"||key==="arrowup"||key===" "){if(!input.jump){input.jump=true;jump();}}
-){if(!input.jump){input.jump=true;jump();}}
   });
   window.addEventListener("keyup",event=>{
     const key=event.key.toLowerCase();
