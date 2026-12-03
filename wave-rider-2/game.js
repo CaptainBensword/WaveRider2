@@ -20,13 +20,14 @@
     {id:"hotrod",name:"Hotrod Surfer",type:"SURFBOARD",cost:2500,color:"#dc4d48",speed:5,turn:4,grip:2},
     {id:"poseidon",name:"Poseidon Surfer",type:"SURFBOARD",cost:2500,color:"#3978b9",speed:4,turn:4,grip:5},
     {id:"ray",name:"Ray Surfer",type:"SURFBOARD",cost:2500,color:"#e5d8f3",speed:5,turn:5,grip:3},
+    {id:"steam",name:"Steam Surfer",type:"SURFBOARD",cost:2500,color:"#a7a49b",speed:4,turn:3,grip:5},
   ];
   const achievements = [
     ["newbie","Wave Rider's Newbie","Play 2 rides",20,p=>p.stats.runs>=2],
     ["newcomer","Wave's Newcomer","Travel 500 metres in one ride",35,p=>p.stats.longest>=500],
     ["tourist","Wave's Tourist","Travel 1,000 metres total",50,p=>p.stats.distance>=1000],
     ["air","Wave's Practitioner","Spend 250 metres in the air",70,p=>p.stats.air>=250],
-    ["shells","Seashell Dabbler","Collect 100 starfish",75,p=>p.stats.starfish>=100],
+    ["shells","Seashell Dabbler","Collect 100 seashells",75,p=>p.stats.starfish>=100],
     ["turtle","Turtle's Practitioner","Catch 10 turtles",80,p=>p.stats.turtles>=10],
     ["fleet","Surfer Owner","Unlock 2 unique rides",90,p=>p.unlocked.length>=2],
     ["steady","Long Current","Travel 2,500 metres in one ride",125,p=>p.stats.longest>=2500]
@@ -61,7 +62,7 @@
   function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
   function makeDailyMissions(){
     const options=[
-      {id:"shells",title:"Star Collector",detail:"Collect 50 starfish in one ride",target:50,reward:50},
+      {id:"shells",title:"Shell Collector",detail:"Collect 50 seashells in one ride",target:50,reward:50},
       {id:"air",title:"Catch Some Air",detail:"Spend 1,000 metres in the air",target:1000,reward:75},
       {id:"turtles",title:"Turtle Landing",detail:"Catch 5 turtles",target:5,reward:65},
       {id:"distance",title:"Follow the Current",detail:"Travel 2,000 metres",target:2000,reward:100}
@@ -70,7 +71,7 @@
   }
   function checkMissions(){if(profile.missionDate!==today()||!Array.isArray(profile.missions)||!profile.missions.length)makeDailyMissions();}
   function updateMission(id,amount){
-    profile.missions.forEach(m=>{if(m.id!==id||m.done)return;m.progress=Math.min(m.target,m.progress+amount);if(m.progress>=m.target){m.done=true;profile.starfish+=m.reward;notify("Mission complete · +"+m.reward+" starfish");sound(720,.12);}});
+    profile.missions.forEach(m=>{if(m.id!==id||m.done)return;m.progress=Math.min(m.target,m.progress+amount);if(m.progress>=m.target){m.done=true;profile.starfish+=m.reward;notify("Mission complete · +"+m.reward+" shells");sound(720,.12);}});
   }
   function checkAchievements(){
     achievements.forEach(a=>{const [id,title,detail,reward,test]=a;if(!profile.achievements.includes(id)&&test(profile)){profile.achievements.push(id);profile.starfish+=reward;notify("Achievement · "+title+" · +"+reward);}});
@@ -79,7 +80,7 @@
   function updateProfileUI(){
     $("#best").innerHTML=Math.floor(profile.best).toLocaleString()+" <small>m</small>";
     $("#banked").textContent=profile.starfish.toLocaleString();
-    $("#rideCount").innerHTML=profile.unlocked.length+" <small>/ 14</small>";
+    $("#rideCount").innerHTML=profile.unlocked.length+" <small>/ 15</small>";
     $("#wallet").textContent=profile.starfish.toLocaleString();
     $("#soundToggle").textContent=profile.sound?"♫":"×";
   }
@@ -396,7 +397,7 @@
       else {powers.shield=15;notify("Wrench · spare shield");}
     }else{
       powers[type]=15;
-      const labels={shield:"Shield activated",magnet:"Starfish magnet",double:"Double score",freeze:"Water slowed"};
+      const labels={shield:"Shield activated",magnet:"Shell magnet",double:"Double score",freeze:"Water slowed"};
       notify(labels[type]+" · 15 seconds");
     }
     item.checked=true;burstAt(item,"#aefaf2");sound(600,.14);updateDamageUI();
