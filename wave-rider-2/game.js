@@ -464,4 +464,213 @@
   function updatePowerUI() {
     const names={shield:"SHIELD",magnet:"MAGNET",double:"×2 SCORE",freeze:"SLOW WATER"};
     const markup=Object.entries(run.powerTimers||{}).filter(([name,time])=>name!=="wrench"&&time>0).map(([name,time])=>`<span class="power-chip">${names[name]} · ${Math.ceil(time)}s</span>`).join("");
-    $("#powerupStrip").innerHTML=mar
+    $("#powerupStrip").innerHTML=markup;
+  }
+  function updateHUD(force=false) {
+    if (!run.active && !force) return;
+    const now=performance.now();if(!force&&now-lastHudUpdate<80)return;lastHudUpdate=now;
+    $("#distanceValue").innerHTML=`${Math.floor(run.distance).toLocaleString()}<span>m</span>`;
+    const multiplier=run.powerTimers.double>0?2:1;
+    $("#scoreValue").textContent=Math.floor(run.score).toLocaleString();
+    $("#shellValue").textContent=run.shells;
+    updateDamageUI();updatePowerUI();
+  }
+  function collectShell() {
+    run.shells++;run.score+=25*(run.powerTimers.double>0?2:1);profile.shells++;profile.stats.totalShells++;
+    addMissionProgress("shells",1);playTone(700+Math.min(run.shells%5,4)*70,.055,"sine");
+    if(run.shells%10===0)showToast(`+${run.shells} shells this ride`);
+    saveProfile();
+  }
+  function activatePower(type) {
+    if(type==="wrench"){
+      if(run.damage.left)run.damage.left=false;else if(run.damage.right)run.damage.right=false;
+      else {run.powerTimers.shield=15;showToast("Wrench · shield topped up");}
+      showToast("Wrench · board repaired");playTone(520,.16,"triangle");
+      return;
+    }
+    run.powerTimers[type]=15;
+    const labels={shield:"Shield up",magnet:"Shell magnet on",double:"Double score",freeze:"Current slowed"};
+    showToast(`${labels[type]} · 15 seconds`);playTone(610,.12,"triangle");
+  }
+  function boostJump(kind) {
+    run.jumpDuration=Math.max(run.jumpDuration,1.3);run.jumpTimer=run.jumpDuration;run.jumpHeight=.01;
+    if(kind==="turtle"){profile.stats.turtleBoosts++;addMissionProgress("jumps",1);showToast("Turtle boost · catch some air");}
+    else showToast("Bubble lift · up you go");
+    playTone(420,.22,"sine");saveProfile();
+  }
+  function hitObstacle(item,dx) {
+    if(run.powerTimers.shield>0){run.powerTimers.shield=0;showToast("Shield absorbed the bump");playTone(180,.12,"triangle");return;}
+    if(Math.abs(dx)<.24){endRun("front");return;}
+    const side=item.x>run.playerX?"right":"left";
+    if(run.damage[side]){endRun("side");return;}
+    run.damage[side]=true;showToast(`${side==="left"?"Left":"Right"} rail damaged · find a wrench`);playTone(125,.22,"sawtooth");updateDamageUI();
+  }
+  function processObjects() {
+    const magnet=run.powerTimers.magnet>0;
+    for(const item of run.objects){
+      if(item.checked)continue;
+      const z=item.world-run.distance;
+      if(z>27||z< -7)continue;
+      const dx=item.x-run.playerX;
+      if(item.type==="shell"){
+        if(Math.abs(dx)<.43||(magnet&&Math.abs(dx)<1.12)){item.checked=true;collectShell();}
+        continue;
+      }
+      if(item.type==="power"){
+        if(Math.abs(dx)<.5){item.checked=true;activatePower(item.power);}
+        continue;
+      }
+      if(item.type==="turtle"||item.type==="bubble"){
+        if(Math.abs(dx)<.43){item.checked=true;boostJump(item.type);}
+        continue;
+      }
+      if(item.decor)continue;
+      if(Math.abs(dx)<.62){
+        item.checked=true;
+        if(item.jumpable&&run.jumpHeight>.42){playTone(300,.08,"sine");continue;}
+        hitObstacle(item,dx);
+        if(gameState!=="play")return;
+      }
+    }
+    run.objects=run.objects.filter(item=>!item.checked&&item.world-run.distance>-35);
+  }
+  function jump() {
+    if(gameState!=="play"||run.jumpTimer>0)return;
+    run.jumpDuration=.83;run.jumpTimer=.83;run.jumpHeight=.01;
+    profile.stats.jumps++;addMissionProgress("jumps",1);saveProfile();playTone(490,.12,"sine");
+  }
+  function updateRun(dt) {
+    if(gameState!=="play")return;
+    const ride=run.ride;
+    const max=run.mode==="hard"?66:54;
+    const base=run.mode==="hard"?31:24;
+    const rideFactor=1+(ride.speed-3)*.035;
+    const slowFactor = run.powerTimers.freeze > 0 ? 0.75 : 1;
+    const targetSpeed=Math.min(max,base+run.distance*.012)*rideFactor*slowFactor;
+    run.speed += (targetSpeed-run.speed)*Math.min(1,dt*.7);
+    const direction=(input.right?1:0)-(input.left?1:0);
+    const handling=.88+ride.handling*.11;
+    run.playerVelocity+=(direction*handling*4.4-run.playerVelocity*3.2)*dt;
+    run.playerX=clamp(run.playerX+run.playerVelocity*dt,-1.18,1.18);
+    run.distance+=run.speed*dt;
+    run.score+=run.speed*dt*10*(run.powerTimers.double>0?2:1);
+    run.objects.forEach(item=>{if(item.moving)item.x=item.baseX+Math.sin(run.distance*.055+item.phase)*.15;});
+    profile.stats.totalDistance+=run.speed*dt;
+    addMissionProgress("distance",run.speed*dt);
+    Object.keys(run.powerTimers).forEach(key=>{if(run.powerTimers[key]>0)run.powerTimers[key]=Math.max(0,run.powerTimers[key]-dt);});
+    if(run.jumpTimer>0){
+      run.jumpTimer=Math.max(0,run.jumpTimer-dt);
+      const p=1-run.jumpTimer/run.jumpDuration;
+      run.jumpHeight=Math.sin(p*Math.PI);
+      run.airSeconds+=dt;profile.stats.airSeconds+=dt;
+    }else run.jumpHeight=0;
+    run.hitCooldown=Math.max(0,run.hitCooldown-dt);
+    spawnAhead();processObjects();
+    if(Math.floor(run.distance/950)>run.lastMilestone){
+      run.lastMilestone=Math.floor(run.distance/950);
+      const regions=["Palm Cove","Emerald Gorge","Sunken Passage","Open Sea"];
+      showToast(`Entering ${regions[run.lastMilestone%regions.length]}`);
+    }
+    updateHUD();
+  }
+  function startRide() {
+    checkDailyReset();createRun();gameState="play";menuLayer.hidden=true;pauseLayer.hidden=true;resultLayer.hidden=true;runHud.hidden=false;
+    touchControls.hidden=!window.matchMedia("(pointer:coarse)").matches;
+    lastFrame=performance.now();lastHudUpdate=0;updateHUD(true);playTone(330,.15,"triangle");
+  }
+  function pauseRide() {
+    if(gameState!=="play")return;
+    gameState="paused";pauseLayer.hidden=false;touchControls.hidden=true;input.left=input.right=input.jump=false;
+  }
+  function resumeRide() {
+    if(gameState!=="paused")return;
+    gameState="play";pauseLayer.hidden=true;touchControls.hidden=!window.matchMedia("(pointer:coarse)").matches;lastFrame=performance.now();
+  }
+  function endRun(reason) {
+    if(gameState!=="play")return;
+    gameState="result";run.active=false;runHud.hidden=true;touchControls.hidden=true;pauseLayer.hidden=true;
+    const distance=Math.floor(run.distance);const score=Math.floor(run.score);
+    const wasBest=distance>profile.best;profile.best=Math.max(profile.best,distance);profile.stats.runs++;profile.stats.longestRun=Math.max(profile.stats.longestRun,distance);
+    profile.runs.push({date:new Date().toISOString(),distance,score,mode:run.mode,ride:run.ride.name});profile.runs=profile.runs.slice(-100);
+    checkAchievements();saveProfile();
+    $("#resultKicker").textContent=wasBest?"NEW PERSONAL BEST":"THE RIDE IS OVER";
+    $("#resultTitle").textContent=reason==="front"?"WIPEOUT":reason==="side"?"BOARD GAVE OUT":"RUN COMPLETE";
+    $("#resultMessage").textContent=reason==="front"?"That obstacle caught you head-on. Take another line next time.":reason==="side"?"One rail was already damaged. The next hit ended the run.":"Nice run. The current is always moving.";
+    $("#resultDistance").textContent=`${distance.toLocaleString()}m`;
+    $("#resultScore").textContent=score.toLocaleString();
+    $("#resultShells").textContent=run.shells.toLocaleString();
+    $("#newRecord").hidden=!wasBest;
+    resultLayer.hidden=false;updateHomeStats();playTone(reason==="front"||reason==="side"?95:520,.3,"triangle");
+  }
+
+  function exportSave() {
+    const blob=new Blob([JSON.stringify({version:1,profile},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="wave-rider-2-save.json";a.click();URL.revokeObjectURL(url);showToast("Save backup exported");
+  }
+  function importSave() {
+    const picker=document.createElement("input");picker.type="file";picker.accept="application/json,.json";
+    picker.addEventListener("change",()=>{
+      const file=picker.files&&picker.files[0];if(!file)return;
+      const reader=new FileReader();reader.onload=()=>{
+        try{
+          const parsed=JSON.parse(String(reader.result));const incoming=parsed.profile||parsed;
+          if(!incoming||!Array.isArray(incoming.unlocked)||!Array.isArray(incoming.runs)||typeof incoming.shells!=="number")throw new Error("bad backup");
+          localStorage.setItem(SAVE_KEY,JSON.stringify(incoming));profile=loadProfile();checkDailyReset();renderSubScreen();updateHomeStats();showToast("Save restored");
+        }catch(error){showToast("That save file could not be read");}
+      };reader.readAsText(file);
+    });picker.click();
+  }
+  function resetSave() {
+    if(!window.confirm("Reset Wave Rider 2 progress on this browser? This cannot be undone."))return;
+    localStorage.removeItem(SAVE_KEY);profile=initialProfile();checkDailyReset();renderSubScreen();updateHomeStats();showToast("Local progress reset");
+  }
+
+  // Main menu actions
+  $("#startRide").addEventListener("click",startRide);
+  $$("[data-screen]").forEach(button=>button.addEventListener("click",()=>setScreen(button.dataset.screen)));
+  $("#backHome").addEventListener("click",()=>setScreen("home"));
+  $("#pauseButton").addEventListener("click",pauseRide);
+  $("#resumeRide").addEventListener("click",resumeRide);
+  $("#restartRide").addEventListener("click",startRide);
+  $("#quitRide").addEventListener("click",()=>{gameState="menu";pauseLayer.hidden=true;runHud.hidden=true;menuLayer.hidden=false;setScreen("home");});
+  $("#retryRide").addEventListener("click",startRide);
+  $("#resultMenu").addEventListener("click",()=>{gameState="menu";resultLayer.hidden=true;menuLayer.hidden=false;setScreen("home");});
+  $("#resultGarage").addEventListener("click",()=>{gameState="menu";resultLayer.hidden=true;menuLayer.hidden=false;setScreen("garage");});
+  $("#soundToggle").addEventListener("click",()=>{profile.sound=!profile.sound;saveProfile();setSoundButton();if(profile.sound)playTone(600,.08);});
+  $$("[data-mode]").forEach(button=>button.addEventListener("click",()=>{
+    profile.mode=button.dataset.mode;saveProfile();$$("[data-mode]").forEach(item=>item.classList.toggle("selected",item===button));
+  }));
+  subContent.addEventListener("click",event=>{
+    const rideButton=event.target.closest("[data-ride-action]");
+    if(rideButton){
+      const ride=rides.find(r=>r.id===rideButton.dataset.rideId);if(!ride)return;
+      if(rideButton.dataset.rideAction==="buy"){
+        if(profile.shells<ride.cost)return;
+        profile.shells-=ride.cost;profile.unlocked.push(ride.id);profile.selected=ride.id;showToast(`${ride.name} unlocked`);checkAchievements();
+      }else profile.selected=ride.id;
+      saveProfile();renderSubScreen();updateHomeStats();playTone(500,.09);return;
+    }
+    const period=event.target.closest("[data-period]");if(period){recordPeriod=period.dataset.period;renderSubScreen();return;}
+    const toggle=event.target.closest("[data-setting='sound']");if(toggle){profile.sound=!profile.sound;saveProfile();renderSubScreen();setSoundButton();return;}
+    const save=event.target.closest("[data-save]");if(save){
+      if(save.dataset.save==="export")exportSave();
+      if(save.dataset.save==="import")importSave();
+      if(save.dataset.save==="reset")resetSave();
+    }
+  });
+  subContent.addEventListener("change",event=>{
+    if(event.target.dataset.setting==="quality"){profile.quality=event.target.value;saveProfile();resizeCanvas();showToast("Visual quality updated");}
+    if(event.target.dataset.setting==="mode"){
+      profile.mode=event.target.value;saveProfile();$$("[data-mode]").forEach(item=>item.classList.toggle("selected",item.dataset.mode===profile.mode));
+    }
+  });
+  window.addEventListener("keydown",event=>{
+    const key=event.key.toLowerCase();
+    if(["arrowleft","arrowright","arrowup"," "].includes(key))event.preventDefault();
+    if(key==="escape"){
+      if(gameState==="play")pauseRide();else if(gameState==="paused")resumeRide();else if(screen!=="home")setScreen("home");return;
+    }
+    if(gameState!=="play")return;
+    if(key==="a"||key==="arrowleft")input.left=true;
+    if(key==="d"||key==="arrowright")input.right=true;
+    if(key==="w"||key==="arrowup"||key===" "){if(!input.jump){input.jump=true;jump();}}
