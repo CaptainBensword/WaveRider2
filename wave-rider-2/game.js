@@ -11,7 +11,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const nowDay = () => {const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 
   const rides = [
-    {id:"wooden",name:"Wooden Surfer",type:"SURFBOARD",cost:0,color:0xb8a17b,speed:2,handling:3,durability:3,description:"The simple board that started it all."},
+    {id:"wooden",name:"Wooden Surfer",type:"SURFBOARD",cost:0,color:0x2f87d4,speed:2,handling:3,durability:3,description:"The simple board that started it all."},
     {id:"sun",name:"Sun Surfer",type:"SURFBOARD",cost:250,color:0xf4c34e,speed:3,handling:3,durability:3,description:"A bright board for clear-water days."},
     {id:"fireclub",name:"Fireclub Surfer",type:"SURFBOARD",cost:250,color:0xec704b,speed:4,handling:2,durability:2,description:"Quick off the line, a little less forgiving."},
     {id:"shark",name:"Shark Surfer",type:"SURFBOARD",cost:500,color:0x378ec5,speed:3,handling:4,durability:3,description:"A sharp shape with confident turning."},
@@ -107,8 +107,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       scene.background=new THREE.Color(0x92dce0);
       scene.fog=new THREE.Fog(0x86cbd2,75,190);
       camera=new THREE.PerspectiveCamera(69,window.innerWidth/window.innerHeight,.1,260);
-      camera.position.set(0,4.6,12);
-      camera.lookAt(0,0,-35);
+      camera.position.set(0,2.9,12);
+      camera.lookAt(0,-4.2,-35);
       scene.add(new THREE.HemisphereLight(0xc9f7ff,0x536c51,2.15));
       const sun=new THREE.DirectionalLight(0xfff4d8,2.25);sun.position.set(-24,35,18);scene.add(sun);
       const fill=new THREE.DirectionalLight(0x68d8e8,.65);fill.position.set(22,10,-45);scene.add(fill);
@@ -213,8 +213,20 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const stripeGeo=new THREE.ShapeGeometry(stripeShape);stripeGeo.rotateX(-Math.PI/2);
     const stripe=new THREE.Mesh(stripeGeo,new THREE.MeshBasicMaterial({color:0xe8ffff,side:THREE.DoubleSide}));stripe.position.y=.14;boardGroup.add(stripe);
     const deckLine=new THREE.Mesh(new THREE.BoxGeometry(.17,.018,2.4),new THREE.MeshBasicMaterial({color:0x163c65}));deckLine.position.set(0,.16,0);boardGroup.add(deckLine);
-    boardGroup.position.set(-.2,-1.16,-3.15);
+    boardGroup.position.set(-.7,-1.75,-3.15);
     setRideModel(profile.selected);
+    addDamageMarkers();
+  }
+
+  function addDamageMarkers(){
+    if(!boardGroup||boardGroup.getObjectByName("damage-markers"))return;
+    const group=new THREE.Group();group.name="damage-markers";
+    const ink=new THREE.MeshBasicMaterial({color:0x253b43});
+    for(const side of [-1,1]){
+      const crack=new THREE.Mesh(new THREE.BoxGeometry(.035,.026,.66),ink);
+      crack.position.set(side*.34,.17,side*.18);crack.rotation.y=side*.34;group.add(crack);
+    }
+    boardGroup.add(group);group.visible=false;
   }
   function setRideModel(id){
     const ride=rides.find(r=>r.id===id)||rides[0];if(!boardGroup)return;
