@@ -286,10 +286,24 @@
     const shine=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:"#ffffff"}));shine.position.set(-.2,.25,-.3);g.add(shine);return g;
   }
   function makeStarfish(){
-    const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5;const r=i%2===0?.74:.34;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);}shape.closePath();
-    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:2});
-    const g=new THREE.Group();const star=new THREE.Mesh(geometry,mat("#f6cc65",.28,.25));star.rotation.x=-Math.PI/2;star.rotation.z=random(-.5,.5);star.position.y=.58;g.add(star);
-    const halo=new THREE.Mesh(new THREE.TorusGeometry(.9,.035,5,22),new THREE.MeshBasicMaterial({color:"#ffe5a1",transparent:true,opacity:.55}));halo.rotation.x=Math.PI/2;halo.position.y=.58;g.add(halo);return g;
+    const shape=new THREE.Shape();
+    shape.moveTo(-.62,0);shape.quadraticCurveTo(-.60,.54,-.34,.75);
+    shape.quadraticCurveTo(-.12,.93,0,.78);shape.quadraticCurveTo(.12,.93,.34,.75);
+    shape.quadraticCurveTo(.60,.54,.62,0);shape.quadraticCurveTo(.38,-.14,0,-.12);
+    shape.quadraticCurveTo(-.38,-.14,-.62,0);
+    const g=new THREE.Group();
+    const shellMat=mat("#f2c36a",.32,.12);
+    const shell=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelThickness:.05,bevelSize:.04,bevelSegments:2}),shellMat);
+    shell.rotation.x=-Math.PI/2;shell.position.y=.56;g.add(shell);
+    const ribMat=mat("#fff0b2",.38,.05);
+    for(let i=-2;i<=2;i++){
+      const x=i*.19;
+      const points=[new THREE.Vector3(x*.55,.585,-.05),new THREE.Vector3(x*.85,.59,.20),new THREE.Vector3(x,.59,.58)];
+      const rib=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:"#ffe4a0"}));
+      g.add(rib);
+    }
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(.88,.028,5,22),new THREE.MeshBasicMaterial({color:"#ffe4a1",transparent:true,opacity:.40}));
+    halo.rotation.x=Math.PI/2;halo.position.y=.58;g.add(halo);return g;
   }
   function makePower(type){
     const colors={shield:"#73e7e1",magnet:"#d89be9",double:"#f5d16f",wrench:"#a9dcae",freeze:"#9bcfff"};
