@@ -107,7 +107,7 @@
     const skyGeo=new THREE.SphereGeometry(360,24,16);
     const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
       vertexShader:"varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-      fragmentShader:"varying vec3 vPos; void main(){float h=normalize(vPos).y;vec3 low=vec3(.63,.84,.86);vec3 high=vec3(.29,.68,.82);float t=smoothstep(-.18,.82,h);vec3 col=mix(low,high,t);float glow=pow(max(0.0,1.0-abs(h-.32)*2.4),5.0);col+=vec3(.20,.18,.10)*glow;gl_FragColor=vec4(col,1.0);}"});
+      fragmentShader:"varying vec3 vPos; void main(){float h=normalize(vPos).y;vec3 low=vec3(.63,.84,.86);vec3 high=vec3(.29,.68,.82);float t=smoothstep(-.18,.82,h);vec3 col=mix(low,high,t);float glow=pow(max(0.0,1.0-abs(h-.32)*2.4),5.0);col+=vec3(.20,.18,.10)*glow;gl_FragColor=vec4(col,1.0);\\n#include <tonemapping_fragment>\\n#include <colorspace_fragment>}"});
     scene.add(new THREE.Mesh(skyGeo,skyMat));
     const sun=new THREE.Mesh(new THREE.SphereGeometry(5,20,16),new THREE.MeshBasicMaterial({color:"#fff4c9"}));sun.position.set(-46,58,-190);scene.add(sun);
   }
@@ -150,7 +150,7 @@
     boardColorMat=mat(rides[0].color,.33,.12);const body=new THREE.Mesh(bodyGeo,boardColorMat);body.name="boardBody";boardBody=body;body.rotation.x=-Math.PI/2;body.position.y=.13;board.add(body);
     const topShape=new THREE.Shape();topShape.moveTo(0,3.13);topShape.bezierCurveTo(.35,2.5,.63,1.55,.65,.6);topShape.bezierCurveTo(.65,-.7,.45,-2.45,.18,-2.85);topShape.quadraticCurveTo(0,-3.05,-.18,-2.85);topShape.bezierCurveTo(-.45,-2.45,-.65,-.7,-.65,.6);topShape.bezierCurveTo(-.63,1.55,-.35,2.5,0,3.13);
     boardTop=new THREE.Mesh(new THREE.ShapeGeometry(topShape,18),mat("#2f82cf",.26,.08));boardTop.rotation.x=-Math.PI/2;boardTop.position.y=.29;board.add(boardTop);
-    const stripeMat=mat("#efffff",.35);[-.95,0,.95].forEach((z,i)=>{const stripe=new THREE.Mesh(new THREE.BoxGeometry(i===1?1.08:.95,.018,.26),stripeMat);stripe.position.set(0,.31,z);board.add(stripe);});
+    const stripeMat=mat("#f5ffff",.3);[1.35,.25].forEach(along=>{const chevron=new THREE.Shape();chevron.moveTo(-.62,along-.18);chevron.lineTo(0,along+.28);chevron.lineTo(.62,along-.18);chevron.lineTo(.62,along+.02);chevron.lineTo(0,along+.48);chevron.lineTo(-.62,along+.02);chevron.closePath();const stripe=new THREE.Mesh(new THREE.ShapeGeometry(chevron,10),stripeMat);stripe.rotation.x=-Math.PI/2;stripe.position.y=.315;board.add(stripe);});
     const foamMat=new THREE.MeshBasicMaterial({color:"#a9ffff",transparent:true,opacity:.36});
     for(let i=0;i<2;i++){const trail=new THREE.Mesh(new THREE.TorusGeometry(1.05+i*.34,.035,5,32),foamMat);trail.rotation.x=Math.PI/2;trail.position.set(i===0?-.8:.8,.14,2.7+i*.22);board.add(trail);}
     board.position.set(0,.52,1.2);
