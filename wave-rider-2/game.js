@@ -137,11 +137,56 @@
     const coconuts=new THREE.Mesh(new THREE.DodecahedronGeometry(.48,0),mat("#654c36"));coconuts.position.set(.25,-.18,.25);crown.add(coconuts);return group;
   }
   function lowRock(){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),Math.random()>.5?mats.rock:mats.rockLight);rock.rotation.set(Math.random(),Math.random(),Math.random());return rock;}
+  function makeReedCluster(){
+    const group=new THREE.Group();
+    for(let i=0;i<9;i++){
+      const x=random(-1.2,1.2),z=random(-.8,.8),h=random(1.6,3.8);
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.07,h,5),i%2?mats.leaf:mats.leafLight);
+      stem.position.set(x,h/2,z);stem.rotation.z=random(-.17,.17);group.add(stem);
+      const blade=new THREE.Mesh(new THREE.ConeGeometry(.12,h*.42,4),mats.leafLight);
+      blade.position.set(x+random(-.25,.25),h*.78,z);blade.rotation.z=random(-.55,.55);group.add(blade);
+    }
+    return group;
+  }
+  function makeHut(){
+    const g=new THREE.Group();
+    const wood=mat("#95633d"),darkWood=mat("#68462f"),thatch=mat("#bd975b"),windowMat=new THREE.MeshStandardMaterial({color:"#70c6c6",roughness:.3,metalness:.08});
+    [-1,1].forEach(x=>[-1,1].forEach(z=>{
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,3.2,6),darkWood);leg.position.set(x*1.55,1.35,z*1.25);g.add(leg);
+    }));
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(4.1,.28,3.5),wood);deck.position.y=3;g.add(deck);
+    const hut=new THREE.Mesh(new THREE.BoxGeometry(3.65,2.2,3.0),wood);hut.position.y=4.15;g.add(hut);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(2.75,1.65,4),thatch);roof.rotation.y=Math.PI/4;roof.position.y=6.05;g.add(roof);
+    [-.95,.95].forEach(x=>{const win=new THREE.Mesh(new THREE.BoxGeometry(.66,.72,.06),windowMat);win.position.set(x,4.35,-1.54);g.add(win);});
+    const door=new THREE.Mesh(new THREE.BoxGeometry(.75,1.5,.08),darkWood);door.position.set(0,3.95,-1.56);g.add(door);
+    const railing=new THREE.Mesh(new THREE.BoxGeometry(4.2,.12,.12),darkWood);railing.position.set(0,3.52,-1.82);g.add(railing);
+    return g;
+  }
+  function makeRockCluster(){
+    const g=new THREE.Group();
+    for(let i=0;i<5;i++){
+      const rock=lowRock();rock.scale.set(random(1.4,3.4),random(1.1,2.7),random(1.6,3.8));
+      rock.position.set(random(-2.6,2.6),-.25,random(-2.6,2.6));g.add(rock);
+      if(i%2===0){const moss=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),mats.grass);moss.scale.set(1.5,.13,1.2);moss.position.set(rock.position.x,rock.scale.y*.72,rock.position.z);g.add(moss);}
+    }
+    return g;
+  }
+  function addDecor(mesh,kind){
+    scene.add(mesh);decor.push({mesh,kind});
+  }
   function createDecor(){
-    for(let i=0;i<10;i++){const z=-16-i*24;[-1,1].forEach(side=>{
-      const palm=palmTree();palm.scale.setScalar(.75+Math.random()*.7);palm.position.set(side*(18+Math.random()*9),-.2,z+Math.random()*5);palm.rotation.z=side*random(.03,.18);scene.add(palm);decor.push({mesh:palm,kind:"palm"});
-      for(let r=0;r<2;r++){const rock=lowRock();rock.scale.set(random(1.2,3.5),random(.8,2.4),random(1.5,3.8));rock.position.set(side*(16+Math.random()*11),-.25,z-r*4-random(0,3));scene.add(rock);decor.push({mesh:rock,kind:"rock"});}
-    });}
+    for(let i=0;i<16;i++){
+      const z=-13-i*26;
+      [-1,1].forEach(side=>{
+        const palm=palmTree();palm.scale.setScalar(random(.82,1.32));
+        palm.position.set(side*random(24,29),-.17,z+random(-3,4));palm.rotation.z=side*random(.025,.12);addDecor(palm,"palm");
+        const rocks=makeRockCluster();rocks.position.set(side*random(20.5,24.5),0,z+random(-8,8));addDecor(rocks,"rocks");
+        const reeds=makeReedCluster();reeds.position.set(side*random(18.7,20.5),-.12,z+random(-10,10));reeds.scale.setScalar(random(.75,1.2));addDecor(reeds,"reeds");
+        if(i%4===1&&side===(i%2?1:-1)){
+          const hut=makeHut();hut.position.set(side*random(31,35),-.15,z-random(3,8));hut.rotation.y=side*random(-.15,.15);addDecor(hut,"hut");
+        }
+      });
+    }
   }
   function createBoard(){
     board=new THREE.Group();scene.add(board);
@@ -458,7 +503,7 @@
     // The river environment flows past the stationary camera to create forward travel.
     decor.forEach(d=>{
       d.mesh.position.z+=travel;
-      if(d.mesh.position.z>23)d.mesh.position.z-=285;
+      if(d.mesh.position.z>23)d.mesh.position.z-=420;
     });
     worldObjects.forEach(item=>{
       item.mesh.position.z+=travel;
