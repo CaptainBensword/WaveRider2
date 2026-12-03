@@ -90,7 +90,7 @@
   }
   function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function buildThree(T){
-    THREE=T;
+    THREE=T;initMats();
     try{
       renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
       renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
@@ -113,14 +113,14 @@
   }
   function createWater(){
     const geometry=new THREE.PlaneGeometry(70,360,90,320);
-    const uniforms={uTime:{value:0}};waterUniforms=uniforms;
+    const uniforms={uTime:{value:0},uTint:{value:new THREE.Color("#16a8b4")}};waterUniforms=uniforms;
     const vertex="uniform float uTime;varying vec3 vWorld;varying vec2 vLocal;varying vec3 vNormal;void main(){vec3 p=position;float a=p.x*.32+uTime*1.25;float b=p.y*.22-uTime*.92;float c=(p.x-p.y)*.16+uTime*1.65;float wave=sin(a)*.22+sin(b)*.15+sin(c)*.09;p.z+=wave;float dx=cos(a)*.32*.22+cos(c)*.16*.09;float dy=cos(b)*.22*.15-cos(c)*.16*.09;vec3 n=normalize(vec3(-dx,-dy,1.0));vec4 world=modelMatrix*vec4(p,1.0);vWorld=world.xyz;vLocal=position.xy;vNormal=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*world;}";
-    const fragment="uniform float uTime;varying vec3 vWorld;varying vec2 vLocal;varying vec3 vNormal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-.42,.82,.35));vec3 viewDir=normalize(cameraPosition-vWorld);float diffuse=max(0.0,dot(n,light));float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),3.0);float swell=sin(vLocal.x*.39+uTime*1.4)*sin(vLocal.y*.16-uTime*.84);float glint=pow(max(0.0,sin(vLocal.x*.74+vLocal.y*.19+uTime*1.4)),22.0)*.20;float caustic=pow(max(0.0,sin(vLocal.x*.30+sin(vLocal.y*.1+uTime)*2.0)*sin(vLocal.y*.31-uTime*.55)),8.0)*.10;vec3 deep=vec3(.025,.31,.43);vec3 shallow=vec3(.10,.68,.72);vec3 col=mix(deep,shallow,.48+.24*swell);col*=.72+.28*diffuse;col+=vec3(.39,.89,.88)*(glint+caustic);col=mix(col,vec3(.52,.91,.91),fresnel*.42);float foam=pow(max(0.0,sin(vLocal.y*.24+sin(vLocal.x*.42)*1.4+uTime*1.0)),26.0)*.11;col=mix(col,vec3(.78,.98,.96),foam);gl_FragColor=vec4(col,1.0);#include <tonemapping_fragment>#include <colorspace_fragment>}";
+    const fragment="uniform float uTime;uniform vec3 uTint;varying vec3 vWorld;varying vec2 vLocal;varying vec3 vNormal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-.42,.82,.35));vec3 viewDir=normalize(cameraPosition-vWorld);float diffuse=max(0.0,dot(n,light));float fresnel=pow(1.0-max(0.0,dot(n,viewDir)),3.0);float swell=sin(vLocal.x*.39+uTime*1.4)*sin(vLocal.y*.16-uTime*.84);float glint=pow(max(0.0,sin(vLocal.x*.74+vLocal.y*.19+uTime*1.4)),22.0)*.20;float caustic=pow(max(0.0,sin(vLocal.x*.30+sin(vLocal.y*.1+uTime)*2.0)*sin(vLocal.y*.31-uTime*.55)),8.0)*.10;vec3 deep=vec3(.025,.31,.43);vec3 shallow=vec3(.10,.68,.72);vec3 col=mix(deep,shallow,.48+.24*swell);col=mix(col,uTint,.20);col*=.72+.28*diffuse;col+=vec3(.39,.89,.88)*(glint+caustic);col=mix(col,vec3(.52,.91,.91),fresnel*.42);float foam=pow(max(0.0,sin(vLocal.y*.24+sin(vLocal.x*.42)*1.4+uTime*1.0)),26.0)*.11;col=mix(col,vec3(.78,.98,.96),foam);gl_FragColor=vec4(col,1.0);}";
     const material=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,vertexShader:vertex,fragmentShader:fragment});
     water=new THREE.Mesh(geometry,material);water.rotation.x=-Math.PI/2;water.position.set(0,-.13,-92);scene.add(water);
   }
   function mat(color,rough=.75,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
-  const mats={sand:mat("#c3b28a"),grass:mat("#518d66"),rock:mat("#777c73"),rockLight:mat("#a5a596"),wood:mat("#79583b"),leaf:mat("#278568"),leafLight:mat("#48a276"),foam:mat("#e2ffff")};
+  let mats;function initMats(){mats={sand:mat("#c3b28a"),grass:mat("#518d66"),rock:mat("#777c73"),rockLight:mat("#a5a596"),wood:mat("#79583b"),leaf:mat("#278568"),leafLight:mat("#48a276"),foam:mat("#e2ffff")};}
   function createBanks(){
     const groundGeo=new THREE.PlaneGeometry(55,360);
     [-1,1].forEach(side=>{
